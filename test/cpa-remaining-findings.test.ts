@@ -4,6 +4,7 @@ import {
   addClient,
   addEngagement,
   addEvergreenRetainer,
+  addMilestone,
   addStaff,
   addTimeEntry,
   approveInvoice,
@@ -18,6 +19,7 @@ import {
   getEngagementTrustBalanceCents,
   invoiceReplenishmentRequest,
   issueCreditMemo,
+  recordPayment,
   recordTrustDeposit,
   scanEvergreenReplenishment,
 } from '../src/index.ts';
@@ -133,5 +135,64 @@ describe('remaining CPA audit findings', () => {
     approveInvoice(ledger, inv.id, ctx);
     const unpaid = computeFirmAnalytics(ledger, '2026-03-10');
     assert.equal(unpaid.effectiveHourlyRateCents, 0);
+  });
+
+  it('Spec E S7-04 bills fixed-fee milestones without double-billing measured time', () => {
+    const ledger = createEmptyLedger();
+    addClient(ledger, { id: 'c1', name: 'Acme' });
+    addStaff(ledger, { id: 's1', name: 'Alex', title: 'Senior', standardRateCents: 20000, costRateCents: 8000, targetBillableMinutesPerMonth: 600 });
+    addEngagement(ledger, { id: 'e1', clientId: 'c1', name: 'Fixed fee return', type: 'tax', billingModel: 'fixed-fee', fixedFeeCents: 12000, taxYear: 2026 });
+    addTimeEntry(ledger, { staffId: 's1', engagementId: 'e1', date: '2026-03-01', minutes: 57, description: 'Prep' });
+    addMilestone(ledger, { id: 'm1', engagementId: 'e1', title: 'Delivery', amountCents: 12000, dueDate: '2026-03-10' });
+    const inv = generateEngagementInvoice(ledger, { engagementId: 'e1', issueDate: '2026-03-10', dueDate: '2026-04-10' }, ctx);
+    assert.equal(inv.subtotalCents, 12000);
+    assert.equal(inv.lines.some((line) => line.kind === 'time'), false);
+    assert.equal(inv.lines.some((line) => line.kind === 'milestone'), true);
+    assert.equal(ledger.timeEntries[0]?.amountCents, 19000);
+    assert.equal(ledger.timeEntries[0]?.invoiceId, inv.id);
+    approveInvoice(ledger, inv.id, ctx);
+    recordPayment(ledger, { invoiceId: inv.id, date: '2026-03-11', amountCents: 12000, method: 'ach', reference: 'ACH' }, ctx);
+    const report = computeFirmAnalytics(ledger, '2026-03-11');
+    assert.equal(report.standardWipCents, 19000);
+    assert.equal(report.billedCents, 12000);
+    assert.equal(report.collectedCents, 12000);
+    assert.equal(report.billingRealizationBps, 6316);
+    assert.equal(report.effectiveRealizationBps, 6316);
+
+    const hourly = seedHourly();
+    addTimeEntry(hourly, { staffId: 's1', engagementId: 'e1', date: '2026-03-01', minutes: 57, description: 'Prep' });
+    const hourlyInv = generateEngagementInvoice(hourly, { engagementId: 'e1', issueDate: '2026-03-10', dueDate: '2026-04-10' }, ctx);
+    assert.equal(hourlyInv.subtotalCents, 19000);
+    assert.equal(hourlyInv.lines[0]?.kind, 'time');
+  });
+
+  it('opens evergreen replenishment when every client trust deposit is untagged', () => {
+    const ledger = createEmptyLedger();
+    addClient(ledger, { id: 'c1', name: 'Acme' });
+    addEngagement(ledger, { id: 'e1', clientId: 'c1', name: 'Matter A', type: 'tax', billingModel: 'hourly', taxYear: 2026 });
+    recordTrustDeposit(ledger, {
+      clientId: 'c1', date: '2026-01-02', amountCents: 40000, reference: 'U1', memo: 'Untagged retainer',
+    }, ctx);
+    recordTrustDeposit(ledger, {
+      clientId: 'c1', date: '2026-01-03', amountCents: 20000, reference: 'U2', memo: 'Untagged top-up',
+    }, ctx);
+    assert.equal(getClientTrustBalanceCents(ledger, 'c1'), 60000);
+    addEvergreenRetainer(ledger, { id: 'eg1', clientId: 'c1', engagementId: 'e1', floorCents: 100000, replenishToCents: 150000 });
+    const opened = scanEvergreenReplenishment(ledger, '2026-01-10');
+    assert.equal(opened.length, 1);
+    assert.equal(opened[0]?.engagementId, 'e1');
+    assert.equal(opened[0]?.trustBalanceCents, 60000);
+    assert.equal(opened[0]?.floorCents, 100000);
+    assert.equal(opened[0]?.requestedCents, 90000);
+
+    const aboveFloor = createEmptyLedger();
+    addClient(aboveFloor, { id: 'c1', name: 'Acme' });
+    addEngagement(aboveFloor, { id: 'e1', clientId: 'c1', name: 'Matter A', type: 'tax', billingModel: 'hourly', taxYear: 2026 });
+    recordTrustDeposit(aboveFloor, {
+      clientId: 'c1', date: '2026-01-02', amountCents: 200000, reference: 'U3', memo: 'Untagged surplus',
+    }, ctx);
+    (aboveFloor.trustTransactions[0] as { engagementId?: string | null }).engagementId = null;
+    addEvergreenRetainer(aboveFloor, { id: 'eg1', clientId: 'c1', engagementId: 'e1', floorCents: 100000, replenishToCents: 150000 });
+    assert.equal(scanEvergreenReplenishment(aboveFloor, '2026-01-10').length, 0);
   });
 });

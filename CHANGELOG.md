@@ -5,6 +5,8 @@ All notable changes to `sovereign-time-billing` are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Fixed-fee engagement invoices bill due milestones (and expenses/adjustments) without also charging measured hourly time, so Spec E S7-04 billing realization is `6316` bps on `12000 / 19000` rather than `16316` bps from double-billing.
+- Evergreen replenishment evaluates the client available trust balance when every trust posting is untagged, including deposits stored with a null/empty engagement tag, and opens a request when that balance is below the floor.
 - Billing realization now uses net billed revenue after issued credit memos (`billedCents / standardWipCents`), so a 10% credit reports `9000` bps instead of `10000` bps.
 - Effective hourly rate is `null` (not `0`) when billed/worked hours are `0`, distinguishing zero-hour engagements from `$0.00/hr` work.
 - Untagged/unallocated trust deposits no longer mask an engagement evergreen floor once the client has any engagement-tagged trust; per-engagement balances ignore unallocated funds.

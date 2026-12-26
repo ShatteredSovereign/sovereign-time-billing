@@ -59,16 +59,16 @@ function hasOpenRequest(ledger: TimeBillingLedger, evergreenId: string): boolean
   return ledger.replenishmentRequests.some((r) => r.evergreenId === evergreenId && (r.status === 'open' || r.status === 'invoiced'));
 }
 
-function usesEngagementTrustLedger(ledger: TimeBillingLedger, rec: EvergreenRetainer): boolean {
-  return engagementHasTrustAllocation(ledger, rec.engagementId)
-    || clientHasEngagementTrustAllocation(ledger, rec.clientId);
+/** True when every client trust posting is untagged (no matter / engagement allocation). */
+function clientTrustIsEntirelyUntagged(ledger: TimeBillingLedger, clientId: string): boolean {
+  return !clientHasEngagementTrustAllocation(ledger, clientId);
 }
 
 function evergreenTrustBalanceCents(ledger: TimeBillingLedger, rec: EvergreenRetainer): number {
-  if (usesEngagementTrustLedger(ledger, rec)) {
-    return getEngagementTrustBalanceCents(ledger, rec.engagementId);
+  if (clientTrustIsEntirelyUntagged(ledger, rec.clientId)) {
+    return getClientTrustBalanceCents(ledger, rec.clientId);
   }
-  return getClientTrustBalanceCents(ledger, rec.clientId);
+  return getEngagementTrustBalanceCents(ledger, rec.engagementId);
 }
 
 function maybeCreateRequest(ledger: TimeBillingLedger, rec: EvergreenRetainer, asOfDate: string): ReplenishmentRequest | null {
