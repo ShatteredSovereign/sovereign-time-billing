@@ -21,7 +21,12 @@
       "src/cli/commands-billing.ts",
       "src/cli/check-update.ts",
       "src/cli/update-notice.ts",
-      "src/cli/cli-star-links.ts"
+      "src/cli/cli-star-links.ts",
+      "src/cli/cli-access.ts",
+      "src/cli/cli-legacy-scope.ts",
+      "src/cli/cli-hybrid.ts",
+      "src/cli/cli-review.ts",
+      "src/cli/cli-workbench.ts"
     ]
   }
 }

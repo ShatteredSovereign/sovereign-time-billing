@@ -128,3 +128,5 @@ export function runHybridCommand(cmd: string, args: CliArgsLike, baseDir: string
   const fn = HYBRID_HANDLERS.get(cmd);
   return fn !== undefined ? fn(args, baseDir) : null;
 }
+
+export { enforceLegacyCliScope, runAccessCommand } from './cli-access.ts';

@@ -59,3 +59,10 @@ export {
   SOVEREIGN_DARK_TOKENS, createTimeBillingServer, escapeHtml, renderDashboardHtml, renderSovereignEmblemSvg,
   startTimeBillingServer, type TimeBillingServerOptions,
 } from './ui/index.ts';
+export {
+  activeGrants, appendAttributedAuditEvent, approveAccessElevation, assignEngagementReviewer, denyAccessElevation,
+  detectAccessAnomalies, endAccessSession, listElevationRequests, queryScopedRealization, queryScopedStaff,
+  queryScopedStaffMetrics, queryScopedTimeEntries, queryScopedWip, recordAccessEvent, registerAccessSeat,
+  requestAccessElevation, resolveActor, resolveWorkstation, sanitizeWorkstation,
+  type AccessAnomaly, type AccessElevationRequest, type AccessRole, type AccessSeat, type ScopedQuery, type ScopedWipRow,
+} from './domain/index.ts';
