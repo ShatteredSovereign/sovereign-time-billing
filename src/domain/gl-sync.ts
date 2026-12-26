@@ -58,8 +58,10 @@ function buildBalancedEntry(spec: JournalSpec): GlJournalEntry {
   };
 }
 
+const FEE_LINE_KINDS: ReadonlySet<Invoice['lines'][number]['kind']> = new Set(['time', 'milestone', 'retainer', 'subscription']);
+
 function buildInvoiceJournal(inv: Invoice): GlJournalEntry {
-  const feeCents = sumCents(inv.lines.filter((l) => l.kind === 'time' || l.kind === 'milestone').map((l) => l.amountCents));
+  const feeCents = sumCents(inv.lines.filter((l) => FEE_LINE_KINDS.has(l.kind)).map((l) => l.amountCents));
   const expCents = sumCents(inv.lines.filter((l) => l.kind === 'expense').map((l) => l.amountCents));
   const adjCents = sumCents(inv.lines.filter((l) => l.kind === 'wip-adjustment').map((l) => l.amountCents));
 
@@ -143,7 +145,7 @@ function buildCreditMemoJournal(id: string, date: string, amountCents: number, r
 /** Generate all balanced double-entry GL journal entries for sovereign-accounting import. */
 export function generateGlJournalEntries(ledger: TimeBillingLedger): readonly GlJournalEntry[] {
   const invEntries = ledger.invoices
-    .filter((i) => i.status === 'approved' || i.status === 'paid')
+    .filter((i) => (i.status === 'approved' || i.status === 'paid') && i.purpose !== 'trust-replenishment')
     .map((i) => buildInvoiceJournal(i));
   const payEntries = ledger.payments
     .map((p) => buildPaymentJournal(p))

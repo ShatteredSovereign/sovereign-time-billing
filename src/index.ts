@@ -66,3 +66,16 @@ export {
   requestAccessElevation, resolveActor, resolveWorkstation, sanitizeWorkstation,
   type AccessAnomaly, type AccessElevationRequest, type AccessRole, type AccessSeat, type ScopedQuery, type ScopedWipRow,
 } from './domain/index.ts';
+export {
+  addCalendarMonths, addEvergreenRetainer, addRecurringFee, advanceCadenceDate, assertThreeWayTrustBalanced,
+  billDueRecurringFees, computeFirmAnalytics, computeProgressBillingStatus, computeThreeWayTrustReconciliation,
+  computeUnbilledWipAging, exportFirmAnalytics, exportFirmAnalyticsCsv, exportThreeWayTrustCsv,
+  exportThreeWayTrustReconciliation, fulfillReplenishmentRequest, invoiceReplenishmentRequest,
+  recordTrustBankStatement, renderFirmAnalyticsHtml, renderThreeWayTrustHtml, scanEvergreenReplenishment,
+  setProgressBudget, setRecurringFeeStatus,
+  type AddEvergreenRetainerInput, type AddRecurringFeeInput, type EvergreenRetainer, type FirmAnalyticsReport,
+  type MarginRow, type ProgressBillingStatus, type ProgressBudget, type RecordTrustBankStatementInput,
+  type RecurringFeeSchedule, type ReplenishmentActionInput, type ReplenishmentRequest, type ReportExportFormat,
+  type SetProgressBudgetInput, type ThreeWayTrustReconciliation, type TrustBankStatement, type TrustSubledgerRow,
+  type WipAgingBuckets,
+} from './domain/index.ts';

@@ -70,6 +70,11 @@ export function createEmptyLedger(): TimeBillingLedger {
     accessSeats: [],
     engagementAssignments: [],
     accessElevations: [],
+    recurringFees: [],
+    evergreenRetainers: [],
+    replenishmentRequests: [],
+    progressBudgets: [],
+    trustBankStatements: [],
   };
 }
 
@@ -123,6 +128,11 @@ function hydrateLedgerDefaults(parsed: Partial<TimeBillingLedger>): TimeBillingL
     accessSeats: arrayOrEmpty(parsed.accessSeats),
     engagementAssignments: arrayOrEmpty(parsed.engagementAssignments),
     accessElevations: arrayOrEmpty(parsed.accessElevations),
+    recurringFees: arrayOrEmpty(parsed.recurringFees),
+    evergreenRetainers: arrayOrEmpty(parsed.evergreenRetainers),
+    replenishmentRequests: arrayOrEmpty(parsed.replenishmentRequests),
+    progressBudgets: arrayOrEmpty(parsed.progressBudgets),
+    trustBankStatements: arrayOrEmpty(parsed.trustBankStatements),
     timeEntries: entries,
   };
 }

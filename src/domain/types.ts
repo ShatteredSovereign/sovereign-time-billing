@@ -30,6 +30,13 @@ import type {
   WorkTargetNode,
 } from './types-hybrid.ts';
 import type { AccessElevationRequest, AccessSeat, EngagementAssignment } from './types-access.ts';
+import type {
+  EvergreenRetainer,
+  ProgressBudget,
+  RecurringFeeSchedule,
+  ReplenishmentRequest,
+  TrustBankStatement,
+} from './types-practice.ts';
 /** Data contract or operation for {. */
 export type {
   AccessElevationRequest,
@@ -42,6 +49,20 @@ export type {
 } from './types-access.ts';
 
 /** Data contract or operation for {. */
+export type {
+  EvergreenRetainer,
+  EvergreenStatus,
+  InvoicePurpose,
+  ProgressBudget,
+  RecurringCadence,
+  RecurringFeeKind,
+  RecurringFeeSchedule,
+  RecurringFeeStatus,
+  ReplenishmentRequest,
+  ReplenishmentStatus,
+  TrustBankStatement,
+} from './types-practice.ts';
+
 export type {
   ApprovalStatus,
   AuditLogEvent,
@@ -172,4 +193,9 @@ export interface TimeBillingLedger {
   readonly accessSeats: AccessSeat[];
   readonly engagementAssignments: EngagementAssignment[];
   readonly accessElevations: AccessElevationRequest[];
+  readonly recurringFees: RecurringFeeSchedule[];
+  readonly evergreenRetainers: EvergreenRetainer[];
+  readonly replenishmentRequests: ReplenishmentRequest[];
+  readonly progressBudgets: ProgressBudget[];
+  readonly trustBankStatements: TrustBankStatement[];
 }

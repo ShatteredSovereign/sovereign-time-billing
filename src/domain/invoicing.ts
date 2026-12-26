@@ -166,6 +166,7 @@ export function recordPayment(
   const idx = ledger.invoices.findIndex((i) => i.id === input.invoiceId);
   const inv = idx >= 0 ? ledger.invoices[idx] : undefined;
   if (inv === undefined) fail('NOT_FOUND', `Invoice not found: ${input.invoiceId}`);
+  if (inv.purpose === 'trust-replenishment') fail('STATE_CONFLICT', 'Trust replenishment invoices are fulfilled by IOLTA deposit, not operating payment');
   if (inv.status !== 'approved') fail('STATE_CONFLICT', `Invoice ${inv.invoiceNumber} must be approved before payment`);
   const amount = assertPositiveCents(input.amountCents, 'payment amountCents');
   if (amount > inv.balanceCents) fail('INVALID_INPUT', 'Payment exceeds remaining invoice balance');

@@ -210,3 +210,4 @@ export {
 } from './workbench-ops.ts';
 
 export * from './index-access.ts';
+export * from './index-practice.ts';

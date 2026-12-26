@@ -11,7 +11,12 @@
       "src/domain/invoicing.ts",
       "src/domain/ar-aging.ts",
       "src/domain/trust.ts",
-      "src/domain/gl-sync.ts"
+      "src/domain/gl-sync.ts",
+      "src/domain/retainers.ts",
+      "src/domain/evergreen.ts",
+      "src/domain/progress-billing.ts",
+      "src/domain/analytics.ts",
+      "src/domain/trust-recon.ts"
     ],
     "cliFiles": [
       "src/cli/bin.ts",
@@ -26,7 +31,8 @@
       "src/cli/cli-legacy-scope.ts",
       "src/cli/cli-hybrid.ts",
       "src/cli/cli-review.ts",
-      "src/cli/cli-workbench.ts"
+      "src/cli/cli-workbench.ts",
+      "src/cli/cli-practice.ts"
     ]
   }
 }
