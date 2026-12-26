@@ -1,6 +1,6 @@
 /**
- * Stress & benchmark test: 50 clients, 100 engagements, 2,500 time entries, batch invoicing,
- * AR aging, trust ledger, and balanced double-entry GL sync.
+ * Stress & benchmark test: 50 clients, 100 engagements, 2,500 time entries across 25 staff,
+ * batch invoicing, AR aging, trust ledger, and balanced double-entry GL sync.
  */
 import assert from 'node:assert/strict';
 import {
@@ -13,15 +13,19 @@ import {
 const t0 = performance.now();
 const ledger = createEmptyLedger();
 const ctx = createStandaloneContext();
-addStaff(ledger, { id: 's1', name: 'Partner A', title: 'Partner', standardRateCents: 35000, costRateCents: 12000 });
+for (let s = 1; s <= 25; s += 1) {
+  addStaff(ledger, { id: `s${s}`, name: `Staff ${s}`, title: 'Partner', standardRateCents: 35000, costRateCents: 12000 });
+}
 for (let c = 1; c <= 50; c += 1) {
   addClient(ledger, { id: `c${c}`, name: `Client ${c}` });
   recordTrustDeposit(ledger, { clientId: `c${c}`, date: '2026-01-05', amountCents: 500_000, reference: `DEP-${c}`, memo: 'Retainer' }, ctx);
   for (let e = 1; e <= 2; e += 1) {
     const engId = `e-${c}-${e}`;
     addEngagement(ledger, { id: engId, clientId: `c${c}`, name: `Eng ${c}-${e}`, type: 'tax', billingModel: 'hourly', taxYear: 2026 });
+    const staffId = `s${((c - 1) % 25) + 1}`;
     for (let t = 0; t < 25; t += 1) {
-      addTimeEntry(ledger, { staffId: 's1', engagementId: engId, date: '2026-02-01', minutes: 60, description: `Task ${t}` });
+      const day = String(t + 1).padStart(2, '0');
+      addTimeEntry(ledger, { staffId, engagementId: engId, date: `2026-01-${day}`, minutes: 60, description: `Task ${t}` });
     }
   }
 }
