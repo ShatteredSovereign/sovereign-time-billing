@@ -69,3 +69,27 @@ export interface TrustBankStatement {
   readonly depositsInTransitCents: number;
   readonly outstandingChecksCents: number;
 }
+
+/** Outstanding IOLTA trust check with a per-check issue date. */
+export interface TrustOutstandingCheck {
+  readonly id: string;
+  readonly clientId: string;
+  readonly checkNumber: string;
+  readonly issueDate: string;
+  readonly amountCents: number;
+  readonly clearedDate: string | null;
+}
+
+/** Stale-check classification relative to a reconciliation statement date. */
+export type StaleTrustCheckSeverity = 'warning' | 'stale-escheatment';
+
+/** Flagged outstanding trust check aged past the 90-day or 180-day threshold. */
+export interface StaleTrustCheck {
+  readonly id: string;
+  readonly clientId: string;
+  readonly checkNumber: string;
+  readonly issueDate: string;
+  readonly amountCents: number;
+  readonly ageDays: number;
+  readonly severity: StaleTrustCheckSeverity;
+}

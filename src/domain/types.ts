@@ -36,6 +36,7 @@ import type {
   RecurringFeeSchedule,
   ReplenishmentRequest,
   TrustBankStatement,
+  TrustOutstandingCheck,
 } from './types-practice.ts';
 /** Data contract or operation for {. */
 export type {
@@ -60,7 +61,10 @@ export type {
   RecurringFeeStatus,
   ReplenishmentRequest,
   ReplenishmentStatus,
+  StaleTrustCheck,
+  StaleTrustCheckSeverity,
   TrustBankStatement,
+  TrustOutstandingCheck,
 } from './types-practice.ts';
 
 export type {
@@ -198,4 +202,5 @@ export interface TimeBillingLedger {
   readonly replenishmentRequests: ReplenishmentRequest[];
   readonly progressBudgets: ProgressBudget[];
   readonly trustBankStatements: TrustBankStatement[];
+  readonly trustOutstandingChecks: TrustOutstandingCheck[];
 }

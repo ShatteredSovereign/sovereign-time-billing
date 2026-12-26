@@ -9,6 +9,7 @@ import type { Invoice, TimeBillingLedger } from './types.ts';
 const AGE_30 = 30;
 const AGE_60 = 60;
 const AGE_90 = 90;
+const MINUTES_PER_HOUR = 60;
 
 /** Unbilled WIP aging buckets in integer cents. */
 export interface WipAgingBuckets {
@@ -26,6 +27,7 @@ export interface MarginRow {
   readonly billedCents: number;
   readonly collectedCents: number;
   readonly staffCostCents: number;
+  readonly hardCostCents: number;
   readonly billedMarginCents: number;
   readonly collectedMarginCents: number;
   readonly billedMarginBps: number;
@@ -39,6 +41,16 @@ export interface FirmAnalyticsReport {
   readonly firmUtilizationBps: number;
   readonly billingRealizationBps: number;
   readonly collectionRealizationBps: number;
+  /**
+   * Effective realization in basis points: collectedCents / standardWipCents * 10000.
+   * Uses cash collected against standard-rate WIP so write-downs and credits cannot inflate yield.
+   */
+  readonly effectiveRealizationBps: number;
+  /**
+   * Effective hourly rate in integer cents per worked hour: collectedCents / workedHours.
+   * Fail-safe 0 when billable/worked hours are 0.
+   */
+  readonly effectiveHourlyRateCents: number;
   readonly standardWipCents: number;
   readonly billedCents: number;
   readonly collectedCents: number;
@@ -51,8 +63,9 @@ function isOperatingInvoice(inv: Invoice): boolean {
   return inv.status !== 'void' && inv.status !== 'draft' && inv.purpose !== 'trust-replenishment';
 }
 
+/** Net billed cents after credits/write-downs; never overstates revenue. */
 function invoiceBilledCents(inv: Invoice): number {
-  return inv.totalCents ?? inv.subtotalCents;
+  return (inv.totalCents ?? inv.subtotalCents) - inv.creditCents;
 }
 
 function emptyAging(): { d30: number; d60: number; d90: number; over: number } {
@@ -95,20 +108,29 @@ function staffCostFor(ledger: TimeBillingLedger, pred: (clientId: string, engage
   return sumCents(ledger.timeEntries.filter((t) => pred(t.clientId, t.engagementId)).map((t) => t.costCents));
 }
 
+/** Unbilled hard costs (disbursements/expenses) that would otherwise overstate margin. */
+function hardCostFor(ledger: TimeBillingLedger, pred: (clientId: string, engagementId: string) => boolean): number {
+  return sumCents(
+    ledger.expenses.filter((e) => e.invoiceId === null && pred(e.clientId, e.engagementId)).map((e) => e.amountCents),
+  );
+}
+
 interface MarginInput {
   readonly id: string;
   readonly name: string;
   readonly billedCents: number;
   readonly collectedCents: number;
   readonly staffCostCents: number;
+  readonly hardCostCents: number;
 }
 
 function marginRow(input: MarginInput): MarginRow {
-  const billedMarginCents = input.billedCents - input.staffCostCents;
-  const collectedMarginCents = input.collectedCents - input.staffCostCents;
+  const totalCostCents = input.staffCostCents + input.hardCostCents;
+  const billedMarginCents = input.billedCents - totalCostCents;
+  const collectedMarginCents = input.collectedCents - totalCostCents;
   return {
     id: input.id, name: input.name, billedCents: input.billedCents, collectedCents: input.collectedCents,
-    staffCostCents: input.staffCostCents, billedMarginCents, collectedMarginCents,
+    staffCostCents: input.staffCostCents, hardCostCents: input.hardCostCents, billedMarginCents, collectedMarginCents,
     billedMarginBps: computePercentBps(billedMarginCents, input.billedCents),
     collectedMarginBps: computePercentBps(collectedMarginCents, input.collectedCents),
   };
@@ -126,6 +148,7 @@ function clientMargins(ledger: TimeBillingLedger): MarginRow[] {
       billedCents: sumCents(invs.map(invoiceBilledCents)),
       collectedCents: sumCents(invs.map((i) => i.paidCents)),
       staffCostCents: staffCostFor(ledger, (clientId) => clientId === c.id),
+      hardCostCents: hardCostFor(ledger, (clientId) => clientId === c.id),
     });
   });
 }
@@ -138,8 +161,17 @@ function engagementMargins(ledger: TimeBillingLedger): MarginRow[] {
       billedCents: sumCents(invs.map(invoiceBilledCents)),
       collectedCents: sumCents(invs.map((i) => i.paidCents)),
       staffCostCents: staffCostFor(ledger, (_c, engagementId) => engagementId === e.id),
+      hardCostCents: hardCostFor(ledger, (_c, engagementId) => engagementId === e.id),
     });
   });
+}
+
+/** Integer cents per worked hour; returns 0 when worked hours are 0. */
+function effectiveHourlyRateCents(collectedCents: number, billableMinutes: number): number {
+  if (billableMinutes <= 0) return 0;
+  const scaled = collectedCents * MINUTES_PER_HOUR;
+  const half = Math.floor(billableMinutes / 2);
+  return Math.floor((scaled + half) / billableMinutes);
 }
 
 /** Compute firm utilization, realization, profitability, and unbilled WIP aging. */
@@ -158,6 +190,8 @@ export function computeFirmAnalytics(ledger: TimeBillingLedger, asOfDate: string
     firmUtilizationBps: computePercentBps(billableMinutes, targetMinutes),
     billingRealizationBps: computePercentBps(billedFromTime, standardWipCents),
     collectionRealizationBps: computePercentBps(collectedCents, billedCents),
+    effectiveRealizationBps: computePercentBps(collectedCents, standardWipCents),
+    effectiveHourlyRateCents: effectiveHourlyRateCents(collectedCents, billableMinutes),
     standardWipCents, billedCents, collectedCents,
     clients: clientMargins(ledger),
     engagements: engagementMargins(ledger),

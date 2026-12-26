@@ -46,8 +46,8 @@ function marginHtmlRows(rows: readonly MarginRow[]): string[][] {
 export function renderFirmAnalyticsHtml(report: FirmAnalyticsReport, firmName = 'Sovereign Practice'): string {
   const kpis = [
     `<p>As of ${escapeHtml(report.asOfDate)}</p>`,
-    `<p>Utilization ${escapeHtml(formatPercentBps(report.firmUtilizationBps))} · Billing realization ${escapeHtml(formatPercentBps(report.billingRealizationBps))} · Collection realization ${escapeHtml(formatPercentBps(report.collectionRealizationBps))}</p>`,
-    `<p>Standard WIP ${escapeHtml(formatCents(report.standardWipCents))} · Billed ${escapeHtml(formatCents(report.billedCents))} · Collected ${escapeHtml(formatCents(report.collectedCents))}</p>`,
+    `<p>Utilization ${escapeHtml(formatPercentBps(report.firmUtilizationBps))} · Billing realization ${escapeHtml(formatPercentBps(report.billingRealizationBps))} · Collection realization ${escapeHtml(formatPercentBps(report.collectionRealizationBps))} · Effective realization ${escapeHtml(formatPercentBps(report.effectiveRealizationBps))}</p>`,
+    `<p>Standard WIP ${escapeHtml(formatCents(report.standardWipCents))} · Billed ${escapeHtml(formatCents(report.billedCents))} · Collected ${escapeHtml(formatCents(report.collectedCents))} · Effective hourly rate ${escapeHtml(formatCents(report.effectiveHourlyRateCents))}</p>`,
   ].join('');
   const staff = renderHtmlTable(
     ['Staff', 'Billable min', 'Utilization', 'Realization'],

@@ -12,7 +12,19 @@ import {
 import { assertSeatPermission, type SuiteContextState } from '../module-contract/index.ts';
 import { recordPayment } from './invoicing.ts';
 import { appendAuditEvent } from './store.ts';
+import {
+  assertClientTrustTarget,
+  getEngagementTrustBalanceCents,
+  optionalEngagementId,
+  withEngagement,
+} from './trust-engagement.ts';
 import type { Invoice, TimeBillingLedger, TrustTransaction } from './types.ts';
+
+export {
+  FIRM_TRUST_BUFFER_ID,
+  engagementHasTrustAllocation,
+  getEngagementTrustBalanceCents,
+} from './trust-engagement.ts';
 
 const MAX_TRUST_REF_LEN = 120;
 const MAX_TRUST_MEMO_LEN = 300;
@@ -38,6 +50,7 @@ export interface TrustDepositInput {
   readonly amountCents: number;
   readonly reference: string;
   readonly memo: string;
+  readonly engagementId?: string;
 }
 
 /** Record a client retainer / IOLTA trust deposit into the client's segregated subledger. */
@@ -47,12 +60,11 @@ export function recordTrustDeposit(
   context: Pick<SuiteContextState, 'activeSeatRole' | 'activeSeatId'>,
 ): TrustTransaction {
   assertSeatPermission(context, 'trust:deposit');
-  if (!ledger.clients.some((c) => c.id === input.clientId)) {
-    fail('NOT_FOUND', `Client not found: ${input.clientId}`);
-  }
+  assertClientTrustTarget(ledger, input.clientId);
   const amount = assertPositiveCents(input.amountCents, 'deposit amountCents');
   const current = getClientTrustBalanceCents(ledger, input.clientId);
-  const tx: TrustTransaction = {
+  const engagementId = optionalEngagementId(ledger, input.clientId, input.engagementId);
+  const tx = withEngagement({
     id: `tr-${randomUUID().slice(0, 8)}`,
     clientId: input.clientId,
     date: assertIsoDate(input.date, 'trust deposit date'),
@@ -63,7 +75,7 @@ export function recordTrustDeposit(
     reference: assertNonEmptyText(input.reference, 'trust reference', MAX_TRUST_REF_LEN),
     memo: assertNonEmptyText(input.memo, 'trust memo', MAX_TRUST_MEMO_LEN),
     approvedBySeatId: context.activeSeatId,
-  };
+  }, engagementId);
   ledger.trustTransactions.push(tx);
   appendAuditEvent(ledger, 'trust:deposit', context.activeSeatId, tx.id);
   return tx;
@@ -77,6 +89,7 @@ export interface TrustDisbursementInput {
   readonly type: 'disbursement' | 'refund';
   readonly reference: string;
   readonly memo: string;
+  readonly engagementId?: string;
 }
 
 /** Record a client trust refund or third-party disbursement (fails closed if balance would go negative). */
@@ -86,15 +99,17 @@ export function recordTrustDisbursement(
   context: Pick<SuiteContextState, 'activeSeatRole' | 'activeSeatId'>,
 ): TrustTransaction {
   assertSeatPermission(context, 'trust:transfer');
-  if (!ledger.clients.some((c) => c.id === input.clientId)) {
-    fail('NOT_FOUND', `Client not found: ${input.clientId}`);
-  }
+  assertClientTrustTarget(ledger, input.clientId);
   const amount = assertPositiveCents(input.amountCents, 'disbursement amountCents');
   const current = getClientTrustBalanceCents(ledger, input.clientId);
+  const engagementId = optionalEngagementId(ledger, input.clientId, input.engagementId);
   if (amount > current) {
     fail('TRUST_INSUFFICIENT', `Insufficient segregated trust funds for client ${input.clientId}: requested ${amount}, available ${current}`);
   }
-  const tx: TrustTransaction = {
+  if (engagementId !== null && amount > getEngagementTrustBalanceCents(ledger, engagementId)) {
+    fail('TRUST_INSUFFICIENT', `Insufficient engagement trust funds for ${engagementId}`);
+  }
+  const tx = withEngagement({
     id: `tr-${randomUUID().slice(0, 8)}`,
     clientId: input.clientId,
     date: assertIsoDate(input.date, 'trust disbursement date'),
@@ -105,7 +120,7 @@ export function recordTrustDisbursement(
     reference: assertNonEmptyText(input.reference, 'trust reference', MAX_TRUST_REF_LEN),
     memo: assertNonEmptyText(input.memo, 'trust memo', MAX_TRUST_MEMO_LEN),
     approvedBySeatId: context.activeSeatId,
-  };
+  }, engagementId);
   ledger.trustTransactions.push(tx);
   appendAuditEvent(ledger, `trust:${input.type}`, context.activeSeatId, tx.id);
   return tx;
@@ -171,15 +186,29 @@ export function transferTrustToOperating(
   return tx;
 }
 
-/** Verify global trust invariants: every client balance >= 0 and running totals match. */
-export function verifyTrustInvariants(ledger: TimeBillingLedger): { readonly ok: boolean; readonly totalLiabilityCents: number } {
+function trustTxsAsOf(ledger: TimeBillingLedger, asOfDate: string | undefined): readonly TrustTransaction[] {
+  if (asOfDate === undefined) return ledger.trustTransactions;
+  const asOf = assertIsoDate(asOfDate, 'asOfDate');
+  return ledger.trustTransactions.filter((t) => t.date <= asOf);
+}
+
+/**
+ * Verify trust invariants: every client (and firm-buffer) balance >= 0.
+ * When `asOfDate` is set, only ledger entries dated on or before that date are replayed
+ * so historical three-way reconciliations stay deterministic after later postings.
+ */
+export function verifyTrustInvariants(
+  ledger: TimeBillingLedger,
+  asOfDate?: string,
+): { readonly ok: boolean; readonly totalLiabilityCents: number } {
+  const txs = trustTxsAsOf(ledger, asOfDate);
+  const totalLiabilityCents = sumCents(txs.map((t) => t.deltaCents));
   const balances = new Map<string, number>();
-  for (const tx of ledger.trustTransactions) {
+  for (const tx of txs) {
     const next = (balances.get(tx.clientId) ?? 0) + tx.deltaCents;
-    if (next < 0 || next !== tx.runningBalanceCents) {
-      return { ok: false, totalLiabilityCents: getTotalTrustLiabilityCents(ledger) };
-    }
+    const runningMismatch = asOfDate === undefined && next !== tx.runningBalanceCents;
+    if (next < 0 || runningMismatch) return { ok: false, totalLiabilityCents };
     balances.set(tx.clientId, next);
   }
-  return { ok: true, totalLiabilityCents: getTotalTrustLiabilityCents(ledger) };
+  return { ok: true, totalLiabilityCents };
 }

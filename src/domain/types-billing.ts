@@ -27,7 +27,13 @@ export type InvoiceStatus = 'draft' | 'approved' | 'paid' | 'void';
 /** Data contract or operation for InvoiceDiscountReason. */
 export type InvoiceDiscountReason = 'nonprofit' | 'legacy_client' | 'courtesy' | 'bundle' | 'custom';
 /** Data contract or operation for TrustTxType. */
-export type TrustTxType = 'deposit' | 'disbursement' | 'refund' | 'transfer-to-operating';
+export type TrustTxType =
+  | 'deposit'
+  | 'disbursement'
+  | 'refund'
+  | 'transfer-to-operating'
+  | 'firm-buffer-deposit'
+  | 'bank-fee';
 
 /** Data contract for ClientRecord. */
 export interface ClientRecord {
@@ -187,6 +193,8 @@ export interface TrustTransaction {
   readonly reference: string;
   readonly memo: string;
   readonly approvedBySeatId: string | null;
+  /** Present when the posting is allocated to one engagement's trust sub-ledger. */
+  readonly engagementId?: string;
 }
 
 /** Data contract for AuditLogEvent. */

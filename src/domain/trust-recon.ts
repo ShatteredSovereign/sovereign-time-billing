@@ -9,9 +9,25 @@ import {
   sumCents,
 } from '../core/index.ts';
 import { appendAuditEvent } from './store.ts';
+import { classifyStaleTrustChecks } from './trust-checks.ts';
+import { FIRM_TRUST_BUFFER_ID } from './trust-engagement.ts';
 import { verifyTrustInvariants } from './trust.ts';
 import type { TimeBillingLedger } from './types.ts';
-import type { TrustBankStatement } from './types-practice.ts';
+import type { StaleTrustCheck, TrustBankStatement } from './types-practice.ts';
+
+export {
+  classifyStaleTrustChecks,
+  clearTrustOutstandingCheck,
+  recordTrustOutstandingCheck,
+  type RecordTrustOutstandingCheckInput,
+} from './trust-checks.ts';
+export {
+  absorbTrustBankFee,
+  depositFirmTrustBuffer,
+  getFirmTrustBufferCents,
+  type FirmTrustBufferDepositInput,
+  type TrustBankFeeInput,
+} from './trust-fees.ts';
 
 /** Input for recording a monthly IOLTA bank statement. */
 export interface RecordTrustBankStatementInput {
@@ -45,6 +61,8 @@ export interface ThreeWayTrustReconciliation {
   readonly invariantsOk: boolean;
   readonly balanced: boolean;
   readonly clients: readonly TrustSubledgerRow[];
+  readonly firmBufferCents: number;
+  readonly staleChecks: readonly StaleTrustCheck[];
 }
 
 /** Record monthly IOLTA bank statement facts for three-way reconciliation. */
@@ -78,6 +96,10 @@ function clientBalanceAsOf(ledger: TimeBillingLedger, clientId: string, asOfDate
   );
 }
 
+function firmBufferAsOf(ledger: TimeBillingLedger, asOfDate: string): number {
+  return clientBalanceAsOf(ledger, FIRM_TRUST_BUFFER_ID, asOfDate);
+}
+
 function findStatement(ledger: TimeBillingLedger, statementId: string): TrustBankStatement {
   const found = ledger.trustBankStatements.find((s) => s.id === statementId);
   if (found === undefined) fail('NOT_FOUND', `Trust bank statement not found: ${statementId}`);
@@ -93,11 +115,12 @@ export function computeThreeWayTrustReconciliation(
   const clients = ledger.clients.map((c) => ({
     clientId: c.id, clientName: c.name, balanceCents: clientBalanceAsOf(ledger, c.id, stmt.statementDate),
   }));
-  const clientSubledgerSumCents = sumCents(clients.map((c) => c.balanceCents));
+  const firmBufferCents = firmBufferAsOf(ledger, stmt.statementDate);
+  const clientSubledgerSumCents = sumCents([...clients.map((c) => c.balanceCents), firmBufferCents]);
   const trustBookLedgerBalanceCents = bookBalanceAsOf(ledger, stmt.statementDate);
   const adjustedBankBalanceCents =
     stmt.statementBalanceCents + stmt.depositsInTransitCents - stmt.outstandingChecksCents;
-  const invariantsOk = verifyTrustInvariants(ledger).ok;
+  const invariantsOk = verifyTrustInvariants(ledger, stmt.statementDate).ok;
   const bankVsBookVarianceCents = adjustedBankBalanceCents - trustBookLedgerBalanceCents;
   const bookVsSubledgerVarianceCents = trustBookLedgerBalanceCents - clientSubledgerSumCents;
   const bankVsSubledgerVarianceCents = adjustedBankBalanceCents - clientSubledgerSumCents;
@@ -109,7 +132,8 @@ export function computeThreeWayTrustReconciliation(
     outstandingChecksCents: stmt.outstandingChecksCents,
     adjustedBankBalanceCents, trustBookLedgerBalanceCents, clientSubledgerSumCents,
     bankVsBookVarianceCents, bookVsSubledgerVarianceCents, bankVsSubledgerVarianceCents,
-    invariantsOk, balanced, clients,
+    invariantsOk, balanced, clients, firmBufferCents,
+    staleChecks: classifyStaleTrustChecks(ledger, stmt.statementDate),
   };
 }
 
