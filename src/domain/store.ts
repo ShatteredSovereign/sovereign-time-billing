@@ -75,6 +75,7 @@ export function createEmptyLedger(): TimeBillingLedger {
     replenishmentRequests: [],
     progressBudgets: [],
     trustBankStatements: [],
+    trustOutstandingChecks: [],
   };
 }
 
@@ -133,6 +134,7 @@ function hydrateLedgerDefaults(parsed: Partial<TimeBillingLedger>): TimeBillingL
     replenishmentRequests: arrayOrEmpty(parsed.replenishmentRequests),
     progressBudgets: arrayOrEmpty(parsed.progressBudgets),
     trustBankStatements: arrayOrEmpty(parsed.trustBankStatements),
+    trustOutstandingChecks: arrayOrEmpty(parsed.trustOutstandingChecks),
     timeEntries: entries,
   };
 }

@@ -174,7 +174,10 @@ export {
 } from './ar-aging.ts';
 export { renderInvoiceHtml } from './invoice-html.ts';
 export {
+  FIRM_TRUST_BUFFER_ID,
+  engagementHasTrustAllocation,
   getClientTrustBalanceCents,
+  getEngagementTrustBalanceCents,
   getTotalTrustLiabilityCents,
   recordTrustDeposit,
   recordTrustDisbursement,

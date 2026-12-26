@@ -19,7 +19,14 @@ export interface GlJournalLine {
 export interface GlJournalEntry {
   readonly contract: typeof GL_SYNC_CONTRACT;
   readonly idempotencyKey: string;
-  readonly sourceType: 'invoice' | 'payment' | 'credit-memo' | 'trust-deposit' | 'trust-disbursement' | 'trust-transfer';
+  readonly sourceType:
+    | 'invoice'
+    | 'payment'
+    | 'credit-memo'
+    | 'trust-deposit'
+    | 'trust-disbursement'
+    | 'trust-transfer'
+    | 'trust-bank-fee';
   readonly sourceId: string;
   readonly date: string;
   readonly memo: string;
@@ -89,26 +96,46 @@ function buildPaymentJournal(pay: PaymentRecord): GlJournalEntry | null {
   });
 }
 
+interface TrustLiabilityLeg {
+  readonly amt: number;
+  readonly code: string;
+  readonly name: string;
+  readonly deposit: boolean;
+}
+
+function trustCashLiabilityLines(leg: TrustLiabilityLeg): GlJournalLine[] {
+  if (leg.deposit) {
+    return [
+      { accountCode: '1050', accountName: 'Client Trust Cash (IOLTA)', debitCents: leg.amt, creditCents: 0 },
+      { accountCode: leg.code, accountName: leg.name, debitCents: 0, creditCents: leg.amt },
+    ];
+  }
+  return [
+    { accountCode: leg.code, accountName: leg.name, debitCents: leg.amt, creditCents: 0 },
+    { accountCode: '1050', accountName: 'Client Trust Cash (IOLTA)', debitCents: 0, creditCents: leg.amt },
+  ];
+}
+
 function buildTrustJournal(tx: TrustTransaction): GlJournalEntry {
   const amt = Math.abs(tx.deltaCents);
-  if (tx.type === 'deposit') {
+  if (tx.type === 'deposit' || tx.type === 'firm-buffer-deposit') {
+    const firm = tx.type === 'firm-buffer-deposit';
     return buildBalancedEntry({
-      sourceType: 'trust-deposit',
-      sourceId: tx.id,
-      date: tx.date,
-      memo: `Trust deposit ${tx.reference}`,
-      lines: [
-        { accountCode: '1050', accountName: 'Client Trust Cash (IOLTA)', debitCents: amt, creditCents: 0 },
-        { accountCode: '2100', accountName: 'Client Trust Liability', debitCents: 0, creditCents: amt },
-      ],
+      sourceType: 'trust-deposit', sourceId: tx.id, date: tx.date, memo: `Trust deposit ${tx.reference}`,
+      lines: trustCashLiabilityLines({
+        amt, code: firm ? '2110' : '2100', name: firm ? 'Firm IOLTA Buffer' : 'Client Trust Liability', deposit: true,
+      }),
+    });
+  }
+  if (tx.type === 'bank-fee') {
+    return buildBalancedEntry({
+      sourceType: 'trust-bank-fee', sourceId: tx.id, date: tx.date, memo: `Trust bank fee ${tx.reference}`,
+      lines: trustCashLiabilityLines({ amt, code: '2110', name: 'Firm IOLTA Buffer', deposit: false }),
     });
   }
   if (tx.type === 'transfer-to-operating') {
     return buildBalancedEntry({
-      sourceType: 'trust-transfer',
-      sourceId: tx.id,
-      date: tx.date,
-      memo: tx.memo,
+      sourceType: 'trust-transfer', sourceId: tx.id, date: tx.date, memo: tx.memo,
       lines: [
         { accountCode: '2100', accountName: 'Client Trust Liability', debitCents: amt, creditCents: 0 },
         { accountCode: '1050', accountName: 'Client Trust Cash (IOLTA)', debitCents: 0, creditCents: amt },
@@ -118,14 +145,8 @@ function buildTrustJournal(tx: TrustTransaction): GlJournalEntry {
     });
   }
   return buildBalancedEntry({
-    sourceType: 'trust-disbursement',
-    sourceId: tx.id,
-    date: tx.date,
-    memo: `Trust ${tx.type} ${tx.reference}`,
-    lines: [
-      { accountCode: '2100', accountName: 'Client Trust Liability', debitCents: amt, creditCents: 0 },
-      { accountCode: '1050', accountName: 'Client Trust Cash (IOLTA)', debitCents: 0, creditCents: amt },
-    ],
+    sourceType: 'trust-disbursement', sourceId: tx.id, date: tx.date, memo: `Trust ${tx.type} ${tx.reference}`,
+    lines: trustCashLiabilityLines({ amt, code: '2100', name: 'Client Trust Liability', deposit: false }),
   });
 }
 

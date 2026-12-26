@@ -4,6 +4,15 @@ All notable changes to `sovereign-time-billing` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Firm analytics billed revenue now deducts invoice `creditCents`, matching WIP net-billed math, so credits and write-downs cannot overstate billed totals.
+- Engagement and client margins subtract unbilled hard costs (disbursements/expenses). Effective realization (`collectedCents / standardWipCents`, basis points) and effective hourly rate (`collectedCents / workedHours`, fail-safe 0 when hours are 0) are reported on `computeFirmAnalytics`.
+- IOLTA outstanding checks carry per-check issue dates and flag `>90` day warnings and `>180` day stale/escheatment review relative to the statement date.
+- Trust bank service charges are absorbed only from the firm IOLTA operating buffer and fail closed if the buffer is insufficient or any client principal would fall below zero.
+- `verifyTrustInvariants()` and three-way reconciliation evaluate trust activity as-of `statementDate`, ignoring post-statement postings.
+- Evergreen retainer floors are evaluated per engagement when that engagement has its own trust allocation, so a surplus on another matter cannot mask a breach.
+- Split-percentage invoice allocation uses largest-remainder penny assignment so shares always sum to the exact integer-cent invoice total.
+
 ### Added
 - Recurring monthly/quarterly fixed-fee retainers and subscriptions (`stb retainer`), evergreen retainer auto-replenishment when client trust drops below a floor (`stb evergreen`), and progress-billing budget-vs-actual realization (`stb progress`). All amounts are integer cents.
 - Firm utilization, billing realization, collection realization, client/engagement gross margin, and unbilled WIP aging (0-30 / 31-60 / 61-90 / 90+) via `computeFirmAnalytics` and `stb analytics` with JSON, CSV, and print-ready HTML export.

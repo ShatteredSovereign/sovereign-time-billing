@@ -12,7 +12,10 @@ export type {
   RecurringFeeStatus,
   ReplenishmentRequest,
   ReplenishmentStatus,
+  StaleTrustCheck,
+  StaleTrustCheckSeverity,
   TrustBankStatement,
+  TrustOutstandingCheck,
 } from './types-practice.ts';
 export { addCalendarMonths, advanceCadenceDate } from './practice-dates.ts';
 export {
@@ -49,11 +52,20 @@ export {
   type ReportExportFormat,
 } from './analytics-export.ts';
 export {
+  absorbTrustBankFee,
   assertThreeWayTrustBalanced,
+  classifyStaleTrustChecks,
+  clearTrustOutstandingCheck,
   computeThreeWayTrustReconciliation,
+  depositFirmTrustBuffer,
+  getFirmTrustBufferCents,
   recordTrustBankStatement,
+  recordTrustOutstandingCheck,
+  type FirmTrustBufferDepositInput,
   type RecordTrustBankStatementInput,
+  type RecordTrustOutstandingCheckInput,
   type ThreeWayTrustReconciliation,
+  type TrustBankFeeInput,
   type TrustSubledgerRow,
 } from './trust-recon.ts';
 export {
@@ -61,3 +73,8 @@ export {
   exportThreeWayTrustReconciliation,
   renderThreeWayTrustHtml,
 } from './trust-recon-export.ts';
+export {
+  allocateInvoiceSplitCents,
+  type InvoiceSplitAllocation,
+  type InvoiceSplitShare,
+} from './invoice-split.ts';

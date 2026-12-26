@@ -17,7 +17,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/core/money.ts', 'src/domain/trust.ts', 'src/domain/gl-sync.ts', 'src/domain/invoicing.ts', 'src/domain/wip.ts', 'src/domain/retainers.ts', 'src/domain/evergreen.ts', 'src/domain/progress-billing.ts', 'src/domain/analytics.ts', 'src/domain/trust-recon.ts', 'src/domain/invoice-practice.ts'],
+    files: ['src/core/money.ts', 'src/domain/trust.ts', 'src/domain/trust-fees.ts', 'src/domain/trust-checks.ts', 'src/domain/trust-engagement.ts', 'src/domain/gl-sync.ts', 'src/domain/invoicing.ts', 'src/domain/invoice-split.ts', 'src/domain/wip.ts', 'src/domain/retainers.ts', 'src/domain/evergreen.ts', 'src/domain/progress-billing.ts', 'src/domain/analytics.ts', 'src/domain/trust-recon.ts', 'src/domain/invoice-practice.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

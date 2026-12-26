@@ -12,7 +12,12 @@ import {
 import { assertSeatPermission, type SuiteContextState } from '../module-contract/index.ts';
 import { pushPracticeInvoice } from './invoice-practice.ts';
 import { appendAuditEvent } from './store.ts';
-import { getClientTrustBalanceCents, recordTrustDeposit } from './trust.ts';
+import {
+  engagementHasTrustAllocation,
+  getClientTrustBalanceCents,
+  getEngagementTrustBalanceCents,
+  recordTrustDeposit,
+} from './trust.ts';
 import type { Invoice, TimeBillingLedger } from './types.ts';
 import type { EvergreenRetainer, ReplenishmentRequest } from './types-practice.ts';
 
@@ -53,9 +58,16 @@ function hasOpenRequest(ledger: TimeBillingLedger, evergreenId: string): boolean
   return ledger.replenishmentRequests.some((r) => r.evergreenId === evergreenId && (r.status === 'open' || r.status === 'invoiced'));
 }
 
+function evergreenTrustBalanceCents(ledger: TimeBillingLedger, rec: EvergreenRetainer): number {
+  if (engagementHasTrustAllocation(ledger, rec.engagementId)) {
+    return getEngagementTrustBalanceCents(ledger, rec.engagementId);
+  }
+  return getClientTrustBalanceCents(ledger, rec.clientId);
+}
+
 function maybeCreateRequest(ledger: TimeBillingLedger, rec: EvergreenRetainer, asOfDate: string): ReplenishmentRequest | null {
   if (rec.status !== 'active' || hasOpenRequest(ledger, rec.id)) return null;
-  const trustBalanceCents = getClientTrustBalanceCents(ledger, rec.clientId);
+  const trustBalanceCents = evergreenTrustBalanceCents(ledger, rec);
   if (trustBalanceCents >= rec.floorCents) return null;
   const requestedCents = rec.replenishToCents - trustBalanceCents;
   if (requestedCents <= 0) return null;
@@ -130,10 +142,17 @@ export function fulfillReplenishmentRequest(
     fail('STATE_CONFLICT', `Replenishment request ${input.requestId} is ${request.status}`);
   }
   const reference = input.reference ?? `RP-${request.id}`;
-  recordTrustDeposit(ledger, {
+  const deposit = {
     clientId: request.clientId, date: input.date, amountCents: request.requestedCents, reference,
     memo: `Evergreen replenishment ${request.id}`,
-  }, context);
+  };
+  recordTrustDeposit(
+    ledger,
+    engagementHasTrustAllocation(ledger, request.engagementId)
+      ? { ...deposit, engagementId: request.engagementId }
+      : deposit,
+    context,
+  );
   const updated: ReplenishmentRequest = { ...request, status: 'fulfilled' };
   ledger.replenishmentRequests[idx] = updated;
   markReplenishmentInvoicePaid(ledger, request.invoiceId);
