@@ -5,8 +5,12 @@ All notable changes to `sovereign-time-billing` are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Billing realization now uses net billed revenue after issued credit memos (`billedCents / standardWipCents`), so a 10% credit reports `9000` bps instead of `10000` bps.
+- Effective hourly rate is `null` (not `0`) when billed/worked hours are `0`, distinguishing zero-hour engagements from `$0.00/hr` work.
+- Untagged/unallocated trust deposits no longer mask an engagement evergreen floor once the client has any engagement-tagged trust; per-engagement balances ignore unallocated funds.
+- `markReplenishmentInvoicePaid` now writes the matching payment record so replenishment A/R and cash receipts stay reconciled. Trust-replenishment payments are omitted from operating GL cash journals because the IOLTA deposit already records trust cash.
 - Firm analytics billed revenue now deducts invoice `creditCents`, matching WIP net-billed math, so credits and write-downs cannot overstate billed totals.
-- Engagement and client margins subtract unbilled hard costs (disbursements/expenses). Effective realization (`collectedCents / standardWipCents`, basis points) and effective hourly rate (`collectedCents / workedHours`, fail-safe 0 when hours are 0) are reported on `computeFirmAnalytics`.
+- Engagement and client margins subtract unbilled hard costs (disbursements/expenses). Effective realization (`collectedCents / standardWipCents`, basis points) and effective hourly rate (`collectedCents / workedHours`, `null` when hours are 0) are reported on `computeFirmAnalytics`.
 - IOLTA outstanding checks carry per-check issue dates and flag `>90` day warnings and `>180` day stale/escheatment review relative to the statement date.
 - Trust bank service charges are absorbed only from the firm IOLTA operating buffer and fail closed if the buffer is insufficient or any client principal would fall below zero.
 - `verifyTrustInvariants()` and three-way reconciliation evaluate trust activity as-of `statementDate`, ignoring post-statement postings.

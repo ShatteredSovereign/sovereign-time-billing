@@ -22,6 +22,7 @@ import type { Invoice, TimeBillingLedger, TrustTransaction } from './types.ts';
 
 export {
   FIRM_TRUST_BUFFER_ID,
+  clientHasEngagementTrustAllocation,
   engagementHasTrustAllocation,
   getEngagementTrustBalanceCents,
 } from './trust-engagement.ts';

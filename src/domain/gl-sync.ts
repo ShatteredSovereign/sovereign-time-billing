@@ -168,7 +168,11 @@ export function generateGlJournalEntries(ledger: TimeBillingLedger): readonly Gl
   const invEntries = ledger.invoices
     .filter((i) => (i.status === 'approved' || i.status === 'paid') && i.purpose !== 'trust-replenishment')
     .map((i) => buildInvoiceJournal(i));
+  const replenishmentInvoiceIds = new Set(
+    ledger.invoices.filter((i) => i.purpose === 'trust-replenishment').map((i) => i.id),
+  );
   const payEntries = ledger.payments
+    .filter((p) => !replenishmentInvoiceIds.has(p.invoiceId))
     .map((p) => buildPaymentJournal(p))
     .filter((je): je is GlJournalEntry => je !== null);
   const cmEntries = ledger.creditMemos.map((cm) => buildCreditMemoJournal(cm.id, cm.date, cm.amountCents, cm.reason));
