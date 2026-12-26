@@ -46,6 +46,10 @@ npx stb gl-export --csv --data-dir ./my-firm-data
 npx stb ui --port 4310 --data-dir ./my-firm-data
 ```
 
+## Flagship Web UI
+
+`stb ui` serves a loopback-only (`127.0.0.1`) Flagship dashboard: Dark Obsidian by default with a Crisp Paper-Light toggle (remembered in `localStorage`), `tabular-nums`, the 4-pointed Sovereign Crown emblem, `Ctrl+K` quick jump, and a persistent **Replay Tutorial** button that reruns the interactive onboarding tour. Panels showcase the unified Timeline with 1-click Interrupt / Carve-Out, the Owner WIP Billing Workbench (prior-year + annual % bump, scope tags, commercial discounts vs WIP write-downs), and strict self-only Staff Time/Pay Isolation with the workstation-attributed audit log indicator. The panels are read-only; once access seats are registered the dashboard stays restricted to privileged seats.
+
 ## Bolt-In Contract (`sovereign.module.v1`)
 
 ```ts

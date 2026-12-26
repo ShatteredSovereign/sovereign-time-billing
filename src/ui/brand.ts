@@ -1,5 +1,5 @@
 /**
- * Sovereign 4-pointed Crown SVG emblem, obsidian/deep-purple/gold/emerald tokens, and HTML escaping.
+ * Sovereign 4-pointed Crown SVG emblem, Dark Obsidian + Crisp Paper-Light tokens, and HTML escaping.
  */
 
 const DEFAULT_EMBLEM_SIZE = 28;
@@ -21,6 +21,24 @@ export const SOVEREIGN_DARK_TOKENS = {
   emerald: '#2E9E6B',
   emeraldSoft: '#102B20',
   danger: '#E0525E',
+} as const;
+
+/** Crisp Paper-Light theme tokens (shared Sovereign Flagship Design System). */
+export const SOVEREIGN_LIGHT_TOKENS = {
+  bgCanvas: '#F6F5F1',
+  bgSurface: '#FFFFFF',
+  bgSubtle: '#EFECE4',
+  bgNav: '#FAF9F6',
+  border: '#DFD9CB',
+  borderStrong: '#B9AC8F',
+  inkPrimary: '#16141F',
+  inkSecondary: '#3C374C',
+  inkMuted: '#6D667F',
+  accent: '#8C6718',
+  gold: '#A37B20',
+  emerald: '#157A4B',
+  emeraldSoft: '#E3F5EC',
+  danger: '#C23442',
 } as const;
 
 /** Escape untrusted text for safe insertion into HTML text nodes and attributes. */

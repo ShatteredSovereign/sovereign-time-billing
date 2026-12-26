@@ -5,6 +5,15 @@ All notable changes to `sovereign-time-billing` are documented here.
 ## [Unreleased]
 
 ### Added
+- Flagship Design System for the loopback-only Web UI (`stb ui`): Dark Obsidian default with a Crisp Paper-Light toggle persisted in `localStorage` (applied before first paint), `tabular-nums` figures, the original 4-pointed Sovereign Crown emblem, and a `Ctrl+K` / `Cmd+K` quick-jump palette with keyboard navigation.
+- Showcase panels: Unified Timeline with live timers, passive capture, sessions suspended by 1-click Interrupt, and carve-out history; Owner WIP Billing Workbench with prior-year billed, annual % bump, target fee, scope tags, held WIP, and WIP write-ups/write-downs shown separately from commercial client discounts; Staff Time & Pay Isolation tiers, owner snooping-anomaly review, and a Workstation Audit Log with a header indicator for hash-chain validity and workstation attribution.
+- Replayable interactive onboarding tutorial: step-by-step spotlight tour (Next / Back / Skip, arrow keys, Esc) with "try it" checkpoints, auto-starts once per browser, and a persistent **Replay Tutorial** button in the header.
+
+### Limits
+- The Flagship dashboard panels are read-only views; timer, interrupt, carve-out, workbench, and access mutations remain on the audited CLI and `/api/access/*` surfaces.
+- Theme and tutorial preferences are stored per browser profile in `localStorage`; if storage is blocked the UI keeps the Dark Obsidian default and simply reopens the tutorial.
+
+### Added
 - Strict self-only staff time and compensation isolation (`src/domain/access-control.ts`, `access-wip.ts`, `access-policy.ts`): seat roles and staff identity are resolved from a persisted seat registry, never from caller claims. `staff`/`bookkeeper`/`preparer` seats see only their own time entries and summary; `reviewer`/`senior`/`manager` seats see team hours, dates, codes, and memos on assigned engagements with `costRateCents`, `costCents`, `costRateCentsPerHour`, and margin fields omitted; only `owner`/`partner`/`payroll_admin` see firm-wide timesheets, cost rates, and realization reports. Enforced on `stb access ...`, on legacy `time list` / `staff list` / `wip staff` once any seat is registered, and on `/api/access/*`.
 - Workstation attribution on the SHA-256 hash-chained audit log: events can record a sanitized `workstation` (caller-supplied or local `os.hostname()`), `clientId`, `targetStaffId`, and `actorStaffId`, bound into the row hash. Legacy rows keep their original hash preimage, so existing chains still verify. Access checks record `access:view`, `access:export`, and `access:denied`.
 - `detectAccessAnomalies` flags cross-staff snooping attempts, repeated denied access (default 3), and denials spread across multiple workstations for owner review (`stb access anomalies`, `GET /api/access/anomalies`).
