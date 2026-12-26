@@ -20,6 +20,7 @@ import {
   setRateOverride,
   startTimer,
   stopTimer,
+  transitionTimeReviewState,
 } from '../src/index.ts';
 
 const preparerCtx = { activeSeatRole: 'preparer' as const, activeSeatId: 'seat-prep' };
@@ -60,6 +61,8 @@ describe('engagements, rate override hierarchy, timers, and WIP realization', ()
     assert.throws(() => stopTimer(ledger, 's1', '2026-03-01T09:00:00.000Z'), TimeBillingError);
     const timerEntry = stopTimer(ledger, 's1', '2026-03-01T11:30:00.000Z');
     assert.equal(timerEntry.minutes, 90);
+    assert.equal(timerEntry.reviewState, 'confirmed');
+    transitionTimeReviewState(ledger, timerEntry.id, 'approved', partnerCtx);
     assert.equal(timerEntry.amountCents, 30000); // 1.5h * $200
 
     // Non-billable time + billable & non-billable expenses

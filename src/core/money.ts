@@ -7,6 +7,8 @@ import { fail } from './errors.ts';
 const MONEY_PATTERN = /^(-)?\$?(\d+)(?:\.(\d{1,2}))?$/;
 const MINUTES_PER_HOUR = 60;
 const HALF_HOUR_MINUTES = 30;
+const SECONDS_PER_HOUR = 3600;
+const HALF_HOUR_SECONDS = 1800;
 const CENTS_PER_DOLLAR = 100;
 const BPS_SCALE = 10_000;
 
@@ -83,6 +85,20 @@ export function computeTimeAmountCents(minutes: number, rateCentsPerHour: number
   const numerator = minutes * rateCentsPerHour + HALF_HOUR_MINUTES;
   const result = Math.floor(numerator / MINUTES_PER_HOUR);
   return assertCents(result, 'computed time amount');
+}
+
+/**
+ * Compute exact integer-cent amount from raw seconds and hourly rate in cents.
+ * Uses exact half-up integer rounding: floor((rawSeconds * rateCents + 1800) / 3600).
+ */
+export function computeSecondsAmountCents(rawSeconds: number, rateCentsPerHour: number): number {
+  if (!Number.isSafeInteger(rawSeconds) || rawSeconds < 0) {
+    fail('INVALID_INPUT', 'rawSeconds must be a non-negative safe integer');
+  }
+  assertNonNegativeCents(rateCentsPerHour, 'rateCentsPerHour');
+  const numerator = rawSeconds * rateCentsPerHour + HALF_HOUR_SECONDS;
+  const result = Math.floor(numerator / SECONDS_PER_HOUR);
+  return assertCents(result, 'computed seconds amount');
 }
 
 /** Sum an array of integer cent values with safe-integer overflow protection. */

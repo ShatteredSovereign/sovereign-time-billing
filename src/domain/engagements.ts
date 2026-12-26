@@ -108,12 +108,13 @@ export interface SetRateOverrideInput {
   readonly staffId: string;
   readonly clientId?: string | null;
   readonly engagementId?: string | null;
+  readonly billingCodeId?: string | null;
   readonly rateCentsPerHour: number;
   readonly effectiveDate: string;
   readonly seatId?: string | null;
 }
 
-/** Add a client-level or engagement-level staff rate override. */
+/** Add a client-level, code-level, or engagement-level effective-dated staff rate override. */
 export function setRateOverride(ledger: TimeBillingLedger, input: SetRateOverrideInput): RateOverride {
   const id = assertSafeId(input.id, 'rate override id');
   if (!ledger.staff.some((s) => s.id === input.staffId)) {
@@ -121,6 +122,7 @@ export function setRateOverride(ledger: TimeBillingLedger, input: SetRateOverrid
   }
   const clientId = input.clientId ?? null;
   const engagementId = input.engagementId ?? null;
+  const billingCodeId = input.billingCodeId ?? null;
   if (clientId === null && engagementId === null) {
     fail('INVALID_INPUT', 'Rate override must specify clientId or engagementId');
   }
@@ -129,6 +131,7 @@ export function setRateOverride(ledger: TimeBillingLedger, input: SetRateOverrid
     staffId: input.staffId,
     clientId,
     engagementId,
+    billingCodeId,
     rateCentsPerHour: assertPositiveCents(input.rateCentsPerHour, 'rateCentsPerHour'),
     effectiveDate: assertIsoDate(input.effectiveDate, 'effectiveDate'),
   };

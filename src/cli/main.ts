@@ -9,6 +9,7 @@ import { CHECK_UPDATE_FAILED, CHECK_UPDATE_OK, checkNpmUpdate, type FetchLike } 
 import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type TerminalFacts } from './cli-star-links.ts';
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
+import { runHybridCommand } from './cli-hybrid.ts';
 import { TOOL_RELEASE_DATE, buildAgeHintLine } from './update-notice.ts';
 
 export const CLI_VERSION = '0.1.0';
@@ -36,6 +37,13 @@ const HELP_TEXT = [
   '  staff <add|list>           Manage staff members and billing/cost rates',
   '  engagement <add|list>      Manage engagements (tax, audit, advisory, bookkeeping)',
   '  timer <start|stop>         Start or stop a live staff timer',
+  '  passive <start|stop>       Passive client-file focus capture (always lands as suggested)',
+  '  interrupt <start|resume|heartbeat|recover>  1-click interrupt/resume & crash recovery',
+  '  review <queue|reconcile|approve|carve|adjust|resolve|idle-resolve>  Review queue & integrity',
+  '  code <add|list|archive>    Owner-configurable billing codes',
+  '  preset <list|apply>        Cross-industry business presets (CPA, construction, etc.)',
+  '  target <add|approve|list>  Phases, cost codes & change orders',
+  '  workbench <benchmark|view|bill|hold|release|reallocate>  Owner WIP Billing Workbench',
   '  time <add|list>            Record or list manual time entries',
   '  expense <add|list>         Record or list billable/non-billable expenses',
   '  wip <summary|staff>        Unbilled WIP summary and staff utilization/realization',
@@ -108,7 +116,7 @@ function resolveMetaKey(cmd: string | undefined, args: ParsedCliArgs): string | 
 
 function dispatchDomainCommand(cmd: string, args: ParsedCliArgs, io: CliIo): number {
   const baseDir = args.flags.get('data-dir') ?? '.sovereign-time-billing';
-  const result = runCoreCommand(cmd, args, baseDir) ?? runBillingCommand(cmd, args, baseDir);
+  const result = runCoreCommand(cmd, args, baseDir) ?? runBillingCommand(cmd, args, baseDir) ?? runHybridCommand(cmd, args, baseDir);
   if (result === null) {
     io.stderr(`Unknown command: ${cmd}. Run "stb --help" for usage.\n`);
     return 2;

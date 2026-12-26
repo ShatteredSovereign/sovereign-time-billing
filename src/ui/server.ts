@@ -3,7 +3,9 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import {
+  buildReviewQueueSummary,
   computeArAging,
+  getBusinessPreset,
   computeStaffMetrics,
   generateGlJournalEntries,
   getTotalTrustLiabilityCents,
@@ -55,6 +57,8 @@ function buildSummaryJson(ledger: TimeBillingLedger, asOf: string): string {
     auditChainValid: verifyAuditChain(ledger),
     staffMetrics: computeStaffMetrics(ledger),
     arAging: computeArAging(ledger, asOf),
+    preset: getBusinessPreset(ledger.settings.preset),
+    reviewQueue: buildReviewQueueSummary(ledger),
   });
 }
 
@@ -75,6 +79,8 @@ const STATIC_ROUTES: ReadonlyMap<string, (ctx: RouteCtx) => void> = new Map([
   ['/time-billing', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(loadLedger(ctx.dataDir), ctx.asOf, ctx.companyName)); }],
   ['/api/summary', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', buildSummaryJson(loadLedger(ctx.dataDir), ctx.asOf)); }],
   ['/api/gl-export', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(generateGlJournalEntries(loadLedger(ctx.dataDir)))); }],
+  ['/api/review-queue', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(buildReviewQueueSummary(loadLedger(ctx.dataDir)))); }],
+  ['/api/codes', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(loadLedger(ctx.dataDir).billingCodes)); }],
 ]);
 
 function handleGet(req: IncomingMessage, res: ServerResponse, dataDir: string, companyName: string): void {
