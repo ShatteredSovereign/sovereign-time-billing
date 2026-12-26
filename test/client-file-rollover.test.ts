@@ -105,7 +105,10 @@ describe('client-file YoY linking, queries, and idempotent rollover', () => {
     assert.equal(result.file.realizationBps, 0);
     assert.equal(BigInt(result.file.billedWipCents), 0n);
     assert.equal(BigInt(result.file.realizationBps), 0n);
-    assert.equal(result.file.invoices.length, 0);
+    assert.equal(result.file.invoices.length, 1);
+    assert.equal(result.file.invoices[0]?.id, 'inv-1');
+    assert.equal(result.file.invoices[0]?.balanceCents, 12000);
+    assert.equal(result.file.invoices[0]?.engagementId, 'e1:y2027');
     assert.equal(result.file.timeEntries.length, 0);
     const prior = result.store.files.find((row) => row.year === 2026);
     assert.equal(sha256Canonical(prior), before);

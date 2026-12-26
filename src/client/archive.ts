@@ -9,7 +9,8 @@ import {
   collectMaskedInvoices,
   collectMaskedTrustLedgers,
 } from './archive-build.ts';
-import { assertSafeClientId, listClientYears } from './ids.ts';
+import { fail } from '../core/errors.ts';
+import { assertSafeClientId, listClientBillingFiles, listClientYears } from './ids.ts';
 import type { BillingRolloverLink, ClientBillingArchive, ClientBillingStore } from './types.ts';
 import { CLIENT_ARCHIVE_SCHEMA } from './types.ts';
 
@@ -23,6 +24,9 @@ function clientRollovers(store: ClientBillingStore, clientId: string): BillingRo
 /** Exports a portable, SHA-256 sealed client-binder archive. */
 export function exportClientBillingArchive(store: ClientBillingStore, clientId: string): ClientBillingArchive {
   const id = assertSafeClientId(clientId, 'clientId');
+  if (listClientBillingFiles(store, id).length === 0) {
+    fail('NOT_FOUND', `No billing client file for ${id}.`);
+  }
   const billingFiles = collectMaskedFiles(store, id);
   const engagements = collectMaskedEngagements(store, id);
   const invoices = collectMaskedInvoices(store, id);

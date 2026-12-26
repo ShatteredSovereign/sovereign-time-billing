@@ -4,6 +4,13 @@
  */
 import { deepCopySafe } from './copy.ts';
 import { sha256Canonical } from './canonical.ts';
+import { fileOwnerId, scopeClientFile } from './file-scope.ts';
+import {
+  carryOpenInvoices,
+  carryOpenPayments,
+  carryUnbilledExpenses,
+  carryUnbilledTime,
+} from './rollover-open.ts';
 import type { Engagement, RateOverride, TrustTransaction } from '../domain/types-billing.ts';
 import type { EvergreenRetainer, RecurringFeeSchedule } from '../domain/types-practice.ts';
 import type {
@@ -88,12 +95,19 @@ export function carryEvergreen(
     });
 }
 
-/** Ending trust/retainer balance from a year-file ledger. */
-export function endingTrustBalanceCents(file: ClientBillingFile): number {
-  if (file.trustLedger.length === 0) return file.trustOpeningBalanceCents;
+function lastOwnedTrustBalance(file: ClientBillingFile): number | undefined {
+  if (file.trustLedger.length === 0) return undefined;
   const last = file.trustLedger[file.trustLedger.length - 1];
   if (last !== undefined && Number.isSafeInteger(last.runningBalanceCents)) return last.runningBalanceCents;
   return file.trustLedger.reduce((sum, row) => sum + row.deltaCents, ZERO_CENTS);
+}
+
+/** Ending trust/retainer balance from client-owned year-file ledger rows only. */
+export function endingTrustBalanceCents(file: ClientBillingFile): number {
+  const owned = scopeClientFile(file, fileOwnerId(file));
+  const fromLedger = lastOwnedTrustBalance(owned);
+  if (fromLedger !== undefined) return fromLedger;
+  return owned.trustOpeningBalanceCents;
 }
 
 /** Opening trust entry posted only on the target-year file. */
@@ -128,31 +142,50 @@ function carryProfile(profile: ClientBillingProfile): ClientBillingProfile {
   return deepCopySafe(profile) as ClientBillingProfile;
 }
 
+function carriedEngagementIdSet(engagements: readonly ClientFileLinked<Engagement>[]): Set<string> {
+  return new Set(engagements.filter((row) => isActiveStatus(row.status)).map((row) => row.id));
+}
+
+function rolledOpenItems(source: ClientBillingFile, targetYear: number): Pick<
+  ClientBillingFile,
+  'timeEntries' | 'invoices' | 'expenses' | 'payments'
+> {
+  const carried = carriedEngagementIdSet(source.engagements);
+  const invoices = carryOpenInvoices(source.invoices, carried, targetYear);
+  const openIds = new Set(invoices.map((row) => row.id));
+  return {
+    timeEntries: carryUnbilledTime(source.timeEntries, carried, targetYear),
+    invoices,
+    expenses: carryUnbilledExpenses(source.expenses ?? [], carried, targetYear),
+    payments: carryOpenPayments(source.payments ?? [], openIds),
+  };
+}
+
 /** Builds the next-year client file from a prior-year source without mutating source. */
 export function buildRolledBillingFile(source: ClientBillingFile, targetYear: number): ClientBillingFile {
-  const copied = deepCopySafe(source) as ClientBillingFile & Record<string, unknown>;
-  const clientId = source.clientId ?? source.profile.id;
-  const opening = endingTrustBalanceCents(source);
+  const clientId = fileOwnerId(source);
+  const owned = scopeClientFile(source, clientId);
+  const copied = deepCopySafe(owned) as ClientBillingFile & Record<string, unknown>;
+  const opening = endingTrustBalanceCents(owned);
   const fileId = `billing:${clientId}:${targetYear}`;
-  const audit = buildRolloverAudit(source, fileId, targetYear, opening);
+  const audit = buildRolloverAudit(owned, fileId, targetYear, opening);
   return {
     ...copied,
-    ...optionalIds(source),
-    schemaVersion: source.schemaVersion,
+    ...optionalIds(owned),
+    schemaVersion: owned.schemaVersion,
     fileId,
     year: targetYear,
-    profile: carryProfile(source.profile),
-    rateCards: carryRateCards(source.rateCards, targetYear),
-    engagements: carryEngagements(source.engagements, targetYear),
-    recurringFees: carryRecurringFees(source.recurringFees, targetYear),
-    evergreenRetainers: carryEvergreen(source.evergreenRetainers, targetYear),
-    timeEntries: [],
-    invoices: [],
-    trustLedger: [buildOpeningTrustEntry(clientId, targetYear, opening, source.year)],
+    profile: carryProfile(owned.profile),
+    rateCards: carryRateCards(owned.rateCards, targetYear),
+    engagements: carryEngagements(owned.engagements, targetYear),
+    recurringFees: carryRecurringFees(owned.recurringFees, targetYear),
+    evergreenRetainers: carryEvergreen(owned.evergreenRetainers, targetYear),
+    ...rolledOpenItems(owned, targetYear),
+    trustLedger: [buildOpeningTrustEntry(clientId, targetYear, opening, owned.year)],
     trustOpeningBalanceCents: opening,
     billedWipCents: ZERO_CENTS,
     realizationBps: ZERO_CENTS,
-    rolledFromYear: source.year,
+    rolledFromYear: owned.year,
     rolloverAudit: [audit],
   };
 }
