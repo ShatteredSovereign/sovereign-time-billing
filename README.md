@@ -76,6 +76,16 @@ npm run stress   # 50 clients, 100 engagements, 2,500 time entries, 100 invoices
 - Single-writer local JSON ledger (`ledger.json`) with atomic temp-file + fsync + rename; multi-user concurrent network writes require hosting behind `sovereign-accounting` Firm Server.
 - Invoice PDF output is delivered as print-ready HTML (`@media print`); headless PDF rendering is intentionally left to the user's browser or OS print pipeline to preserve zero runtime dependencies.
 
+## Part of Infinite Systems
+
+This repository is the MIT source for time, WIP, billing, retainer and trust accounting. Infinite Systems also ships a desktop-first time and billing module with **BYOK AI**. You bring your own API key for a major AI provider when you want assisted help. Ledger math, WIP, invoicing, and trust accounting stay deterministic.
+
+- [Desktop product page](https://infinitesystems.org/products/time-billing)
+- [Live interactive browser sandbox](https://infinitesystems.org/demo/time-billing) (no signup required)
+- [Full CPA workflow sandbox](https://infinitesystems.org/demo/cpa-workflow)
+- [Scale x Module pricing](https://infinitesystems.org/pricing)
+- [Companion open-source packages](https://infinitesystems.org/open-source)
+
 ## License
 
 MIT © 2026 Tyler Tolbert / Infinite Systems LLC
