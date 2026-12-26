@@ -1,9 +1,10 @@
 /**
  * Atomic local JSON store with SHA-256 hash-chained audit trail (FM-006, FM-014, FM-024).
  */
-import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { GENESIS_HASH, computeAuditRowHash } from './audit-chain.ts';
+export { appendAuditEvent, appendAttributedAuditRow, computeAuditHash, computeAuditRowHash, type AppendAuditInput, type AuditAttribution } from './audit-chain.ts';
 import {
   DEFAULT_TIME_ZONE,
   assertInsideRoot,
@@ -13,10 +14,9 @@ import {
   readBoundedUtf8,
   writeJsonAtomic,
 } from '../core/index.ts';
-import type { AuditLogEvent, TimeBillingLedger, TimeBillingSettings, TimeEntry } from './types.ts';
+import type { TimeBillingLedger, TimeBillingSettings, TimeEntry } from './types.ts';
 
 const LEDGER_FILENAME = 'ledger.json';
-const GENESIS_HASH = '0'.repeat(64);
 const SECONDS_PER_MINUTE = 60;
 const DEFAULT_FIRM_RATE_CENTS = 20_000;
 const DEFAULT_INCREMENT_MINUTES = 6;
@@ -67,43 +67,10 @@ export function createEmptyLedger(): TimeBillingLedger {
     creditMemos: [],
     trustTransactions: [],
     auditLog: [],
+    accessSeats: [],
+    engagementAssignments: [],
+    accessElevations: [],
   };
-}
-
-/** Compute SHA-256 hash for an audit log row. */
-export function computeAuditHash(
-  prevHash: string,
-  seq: number,
-  action: string,
-  refId: string,
-): string {
-  return createHash('sha256')
-    .update(`${prevHash}|${seq}|${action}|${refId}`)
-    .digest('hex');
-}
-
-/** Append an immutable hash-chained audit event to the ledger. */
-export function appendAuditEvent(
-  ledger: TimeBillingLedger,
-  action: string,
-  seatId: string | null,
-  refId: string,
-): AuditLogEvent {
-  const prev = ledger.auditLog[ledger.auditLog.length - 1];
-  const prevHash = prev !== undefined ? prev.hash : GENESIS_HASH;
-  const seq = ledger.auditLog.length + 1;
-  const hash = computeAuditHash(prevHash, seq, action, refId);
-  const event: AuditLogEvent = {
-    seq,
-    ts: new Date().toISOString(),
-    action,
-    seatId,
-    refId,
-    prevHash,
-    hash,
-  };
-  ledger.auditLog.push(event);
-  return event;
 }
 
 /** Verify the entire SHA-256 hash chain of the ledger audit log. */
@@ -113,7 +80,7 @@ export function verifyAuditChain(ledger: TimeBillingLedger): boolean {
     const row = ledger.auditLog[i];
     if (row === undefined) return false;
     if (row.seq !== i + 1 || row.prevHash !== expectedPrev) return false;
-    const recomputed = computeAuditHash(row.prevHash, row.seq, row.action, row.refId);
+    const recomputed = computeAuditRowHash(row);
     if (row.hash !== recomputed) return false;
     expectedPrev = row.hash;
   }
@@ -153,6 +120,9 @@ function hydrateLedgerDefaults(parsed: Partial<TimeBillingLedger>): TimeBillingL
     pendingIdlePrompts: arrayOrEmpty(parsed.pendingIdlePrompts),
     interruptedSessions: arrayOrEmpty(parsed.interruptedSessions),
     timeAdjustments: arrayOrEmpty(parsed.timeAdjustments),
+    accessSeats: arrayOrEmpty(parsed.accessSeats),
+    engagementAssignments: arrayOrEmpty(parsed.engagementAssignments),
+    accessElevations: arrayOrEmpty(parsed.accessElevations),
     timeEntries: entries,
   };
 }

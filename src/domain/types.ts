@@ -29,7 +29,19 @@ import type {
   WorkLocation,
   WorkTargetNode,
 } from './types-hybrid.ts';
+import type { AccessElevationRequest, AccessSeat, EngagementAssignment } from './types-access.ts';
+/** Data contract or operation for {. */
+export type {
+  AccessElevationRequest,
+  AccessRole,
+  AccessSeat,
+  ElevationGrant,
+  ElevationScope,
+  ElevationStatus,
+  EngagementAssignment,
+} from './types-access.ts';
 
+/** Data contract or operation for {. */
 export type {
   ApprovalStatus,
   AuditLogEvent,
@@ -55,6 +67,7 @@ export type {
   WipAdjustmentReason,
 } from './types-billing.ts';
 
+/** Data contract or operation for {. */
 export type {
   BillingCode,
   BillingCodeCategory,
@@ -156,4 +169,7 @@ export interface TimeBillingLedger {
   readonly creditMemos: CreditMemo[];
   readonly trustTransactions: TrustTransaction[];
   readonly auditLog: AuditLogEvent[];
+  readonly accessSeats: AccessSeat[];
+  readonly engagementAssignments: EngagementAssignment[];
+  readonly accessElevations: AccessElevationRequest[];
 }

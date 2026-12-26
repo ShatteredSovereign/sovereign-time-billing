@@ -208,3 +208,5 @@ export {
   type ReallocateTimeInput,
   type SeparatedRealizationReport,
 } from './workbench-ops.ts';
+
+export * from './index-access.ts';

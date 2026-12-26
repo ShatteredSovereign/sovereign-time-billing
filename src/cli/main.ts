@@ -9,9 +9,10 @@ import { CHECK_UPDATE_FAILED, CHECK_UPDATE_OK, checkNpmUpdate, type FetchLike } 
 import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type TerminalFacts } from './cli-star-links.ts';
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
-import { runHybridCommand } from './cli-hybrid.ts';
+import { enforceLegacyCliScope, runAccessCommand, runHybridCommand } from './cli-hybrid.ts';
 import { TOOL_RELEASE_DATE, buildAgeHintLine } from './update-notice.ts';
 
+/** Data contract or operation for CLI_VERSION. */
 export const CLI_VERSION = '0.1.0';
 const PKG_NAME = 'sovereign-time-billing';
 
@@ -52,6 +53,7 @@ const HELP_TEXT = [
   '  aging [--as-of YYYY-MM-DD] Compute 30/60/90/120+ AR aging buckets',
   '  trust <deposit|transfer|balance>     Segregated client trust / IOLTA ledger',
   '  gl-export [--csv]          Export balanced double-entry GL journal entries',
+  '  access <seat-add|assign|time|staff|metrics|wip|realization|request|approve|deny|requests|anomalies>  Staff isolation (--seat <id>)',
   '  ui [--port 4310]           Start standalone local Web UI on 127.0.0.1',
   '  check-update               Manually check npm for a newer release (opt-in)',
   '  feedback                   Show GitHub feedback & issue tracker link',
@@ -116,7 +118,7 @@ function resolveMetaKey(cmd: string | undefined, args: ParsedCliArgs): string | 
 
 function dispatchDomainCommand(cmd: string, args: ParsedCliArgs, io: CliIo): number {
   const baseDir = args.flags.get('data-dir') ?? '.sovereign-time-billing';
-  const result = runCoreCommand(cmd, args, baseDir) ?? runBillingCommand(cmd, args, baseDir) ?? runHybridCommand(cmd, args, baseDir);
+  const result = runAccessCommand(cmd, args, baseDir) ?? enforceLegacyCliScope(cmd, args, baseDir) ?? runCoreCommand(cmd, args, baseDir) ?? runBillingCommand(cmd, args, baseDir) ?? runHybridCommand(cmd, args, baseDir);
   if (result === null) {
     io.stderr(`Unknown command: ${cmd}. Run "stb --help" for usage.\n`);
     return 2;

@@ -17,6 +17,7 @@ import {
 } from '../domain/index.ts';
 import { TIME_BILLING_MANIFEST } from '../module-contract/index.ts';
 import { renderDashboardHtml } from './render.ts';
+import { handleAccessGet, handleAccessPost, isAccessApiPath, writeJson } from './access-routes.ts';
 
 /** Data contract for TimeBillingServerOptions. */
 export interface TimeBillingServerOptions {
@@ -28,6 +29,8 @@ export interface TimeBillingServerOptions {
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_FORBIDDEN = 403;
+const HTTP_INTERNAL = 500;
 
 interface RouteCtx {
   readonly res: ServerResponse;
@@ -83,6 +86,32 @@ const STATIC_ROUTES: ReadonlyMap<string, (ctx: RouteCtx) => void> = new Map([
   ['/api/codes', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(loadLedger(ctx.dataDir).billingCodes)); }],
 ]);
 
+const SENSITIVE_LEGACY_ROUTES: ReadonlySet<string> = new Set([
+  '/api/summary', '/api/review-queue', '/api/gl-export', '/', '/time-billing',
+]);
+
+/**
+ * Once any access seat is registered, legacy unscoped views (which expose firm-wide staff metrics)
+ * require a privileged seat header; otherwise they fail closed with 403.
+ */
+function legacyRouteBlocked(req: IncomingMessage, res: ServerResponse, dataDir: string): boolean {
+  const ledger = loadLedger(dataDir);
+  if (ledger.accessSeats.length === 0) return false;
+  const seat = req.headers['x-stb-seat-id'];
+  const found = typeof seat === 'string' ? ledger.accessSeats.find((s) => s.seatId === seat && s.active) : undefined;
+  if (found !== undefined && (found.role === 'owner' || found.role === 'partner' || found.role === 'payroll_admin')) return false;
+  writeJson(res, HTTP_FORBIDDEN, { error: 'ACCESS_DENIED', message: 'Firm-wide views require a privileged seat; use /api/access/*' });
+  return true;
+}
+
+function routeAccessNamespace(req: IncomingMessage, res: ServerResponse, dataDir: string, url: URL): boolean {
+  if (isAccessApiPath(url.pathname)) {
+    handleAccessGet(req, res, dataDir, url);
+    return true;
+  }
+  return SENSITIVE_LEGACY_ROUTES.has(url.pathname) && legacyRouteBlocked(req, res, dataDir);
+}
+
 function handleGet(req: IncomingMessage, res: ServerResponse, dataDir: string, companyName: string): void {
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const path = url.pathname;
@@ -92,6 +121,7 @@ function handleGet(req: IncomingMessage, res: ServerResponse, dataDir: string, c
     companyName,
     asOf: url.searchParams.get('asOf') ?? new Date().toISOString().slice(0, 10),
   };
+  if (routeAccessNamespace(req, res, dataDir, url)) return;
   const handler = STATIC_ROUTES.get(path);
   if (handler !== undefined) {
     handler(ctx);
@@ -104,15 +134,30 @@ function handleGet(req: IncomingMessage, res: ServerResponse, dataDir: string, c
   writeResponse(res, HTTP_NOT_FOUND, 'application/json; charset=utf-8', JSON.stringify({ error: 'Not found' }));
 }
 
+function dispatchAccessPost(req: IncomingMessage, res: ServerResponse, dataDir: string, path: string): void {
+  handleAccessPost(req, res, dataDir, path).catch(() => {
+    writeJson(res, HTTP_INTERNAL, { error: 'INTERNAL', message: 'Access request failed' });
+  });
+}
+
+function dispatchRequest(req: IncomingMessage, res: ServerResponse, dataDir: string, companyName: string): void {
+  const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+  if (req.method === 'POST' && isAccessApiPath(path)) {
+    dispatchAccessPost(req, res, dataDir, path);
+    return;
+  }
+  if (req.method !== 'GET') {
+    writeResponse(res, HTTP_METHOD_NOT_ALLOWED, 'application/json; charset=utf-8', JSON.stringify({ error: 'Method not allowed' }));
+    return;
+  }
+  handleGet(req, res, dataDir, companyName);
+}
+
 /** Create a standalone local HTTP server bound strictly to 127.0.0.1. */
 export function createTimeBillingServer(options: TimeBillingServerOptions): Server {
   const companyName = options.companyName ?? 'Standalone Practice';
   return createServer((req, res) => {
-    if (req.method !== 'GET') {
-      writeResponse(res, HTTP_METHOD_NOT_ALLOWED, 'application/json; charset=utf-8', JSON.stringify({ error: 'Method not allowed' }));
-      return;
-    }
-    handleGet(req, res, options.dataDir, companyName);
+    dispatchRequest(req, res, options.dataDir, companyName);
   });
 }
 

@@ -2,6 +2,19 @@
 
 All notable changes to `sovereign-time-billing` are documented here.
 
+## [Unreleased]
+
+### Added
+- Strict self-only staff time and compensation isolation (`src/domain/access-control.ts`, `access-wip.ts`, `access-policy.ts`): seat roles and staff identity are resolved from a persisted seat registry, never from caller claims. `staff`/`bookkeeper`/`preparer` seats see only their own time entries and summary; `reviewer`/`senior`/`manager` seats see team hours, dates, codes, and memos on assigned engagements with `costRateCents`, `costCents`, `costRateCentsPerHour`, and margin fields omitted; only `owner`/`partner`/`payroll_admin` see firm-wide timesheets, cost rates, and realization reports. Enforced on `stb access ...`, on legacy `time list` / `staff list` / `wip staff` once any seat is registered, and on `/api/access/*`.
+- Workstation attribution on the SHA-256 hash-chained audit log: events can record a sanitized `workstation` (caller-supplied or local `os.hostname()`), `clientId`, `targetStaffId`, and `actorStaffId`, bound into the row hash. Legacy rows keep their original hash preimage, so existing chains still verify. Access checks record `access:view`, `access:export`, and `access:denied`.
+- `detectAccessAnomalies` flags cross-staff snooping attempts, repeated denied access (default 3), and denials spread across multiple workstations for owner review (`stb access anomalies`, `GET /api/access/anomalies`).
+- 1-click scoped elevation requests (`requestAccessElevation`, approve with `session` | `24h` | `engagement` | `permanent`, or deny), with self-approval blocked and a full audit trail. Session grants end on `session-end` and are capped at 12 hours.
+
+### Limits
+- Isolation is enforced by the application query surfaces (CLI scoped commands, HTTP API). Anyone with direct filesystem read access to `ledger.json` can still read raw data; OS file permissions remain the boundary there.
+- Seat identity on the local HTTP API is the `x-stb-seat-id` header resolved against the registry. It prevents role spoofing but is not a cryptographic login; the server stays bound to 127.0.0.1.
+- Before any seat is registered, legacy unscoped commands and dashboard routes keep their previous single-operator behavior.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

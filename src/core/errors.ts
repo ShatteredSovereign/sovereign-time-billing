@@ -2,6 +2,7 @@
  * Typed fail-closed error hierarchy for sovereign-time-billing.
  */
 
+/** Data contract or operation for TimeBillingErrorCode. */
 export type TimeBillingErrorCode =
   | 'INVALID_INPUT'
   | 'NOT_FOUND'
@@ -12,7 +13,8 @@ export type TimeBillingErrorCode =
   | 'STATE_CONFLICT'
   | 'FS_SECURITY'
   | 'STORAGE_CORRUPT'
-  | 'GL_UNBALANCED';
+  | 'GL_UNBALANCED'
+  | 'ACCESS_DENIED';
 
 /** Structured domain error carrying a stable machine-readable code. */
 export class TimeBillingError extends Error {

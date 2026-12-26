@@ -4,10 +4,14 @@
 
 import type { EngagementBenchmark } from './types-hybrid.ts';
 
+/** Data contract or operation for EngagementType. */
 export type EngagementType = 'tax' | 'audit' | 'advisory' | 'bookkeeping';
+/** Data contract or operation for BillingModel. */
 export type BillingModel = 'hourly' | 'fixed-fee' | 'progress';
+/** Data contract or operation for EngagementStatus. */
 export type EngagementStatus = 'active' | 'on-hold' | 'completed' | 'archived';
 
+/** Data contract or operation for WipAdjustmentReason. */
 export type WipAdjustmentReason =
   | 'scope-creep'
   | 'efficiency'
@@ -16,9 +20,13 @@ export type WipAdjustmentReason =
   | 'billing-error'
   | 'partner-discretion';
 
+/** Data contract or operation for ApprovalStatus. */
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+/** Data contract or operation for InvoiceStatus. */
 export type InvoiceStatus = 'draft' | 'approved' | 'paid' | 'void';
+/** Data contract or operation for InvoiceDiscountReason. */
 export type InvoiceDiscountReason = 'nonprofit' | 'legacy_client' | 'courtesy' | 'bundle' | 'custom';
+/** Data contract or operation for TrustTxType. */
 export type TrustTxType = 'deposit' | 'disbursement' | 'refund' | 'transfer-to-operating';
 
 /** Data contract for ClientRecord. */
@@ -188,4 +196,9 @@ export interface AuditLogEvent {
   readonly refId: string;
   readonly prevHash: string;
   readonly hash: string;
+  /** Sanitized workstation / PC hostname; absent on legacy rows written before attribution. */
+  readonly workstation?: string;
+  readonly clientId?: string | null;
+  readonly targetStaffId?: string | null;
+  readonly actorStaffId?: string | null;
 }
