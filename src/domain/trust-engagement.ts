@@ -21,6 +21,11 @@ export function engagementHasTrustAllocation(ledger: TimeBillingLedger, engageme
   return ledger.trustTransactions.some((t) => t.engagementId === engagementId);
 }
 
+/** True when the client has any engagement-tagged trust posting (per-engagement retainer mode). */
+export function clientHasEngagementTrustAllocation(ledger: TimeBillingLedger, clientId: string): boolean {
+  return ledger.trustTransactions.some((t) => t.clientId === clientId && t.engagementId !== undefined);
+}
+
 /** Resolve an optional engagement allocation that must belong to the trust client. */
 export function optionalEngagementId(
   ledger: TimeBillingLedger,

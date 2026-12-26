@@ -77,7 +77,7 @@ describe('Spec E P0 analytics and margin accuracy', () => {
   it('computes effective realization in basis points and a fail-safe effective hourly rate', () => {
     const empty = seedPractice();
     const zeroHours = computeFirmAnalytics(empty, '2026-03-01');
-    assert.equal(zeroHours.effectiveHourlyRateCents, 0);
+    assert.equal(zeroHours.effectiveHourlyRateCents, null);
     assert.equal(zeroHours.effectiveRealizationBps, 0);
 
     const ledger = seedPractice();

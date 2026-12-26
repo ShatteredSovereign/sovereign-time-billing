@@ -48,9 +48,9 @@ export interface FirmAnalyticsReport {
   readonly effectiveRealizationBps: number;
   /**
    * Effective hourly rate in integer cents per worked hour: collectedCents / workedHours.
-   * Fail-safe 0 when billable/worked hours are 0.
+   * Null when billable/worked hours are 0 so zero-hour work is distinct from $0.00/hr.
    */
-  readonly effectiveHourlyRateCents: number;
+  readonly effectiveHourlyRateCents: number | null;
   readonly standardWipCents: number;
   readonly billedCents: number;
   readonly collectedCents: number;
@@ -166,9 +166,9 @@ function engagementMargins(ledger: TimeBillingLedger): MarginRow[] {
   });
 }
 
-/** Integer cents per worked hour; returns 0 when worked hours are 0. */
-function effectiveHourlyRateCents(collectedCents: number, billableMinutes: number): number {
-  if (billableMinutes <= 0) return 0;
+/** Integer cents per worked hour; returns null when worked hours are 0. */
+function effectiveHourlyRateCents(collectedCents: number, billableMinutes: number): number | null {
+  if (billableMinutes <= 0) return null;
   const scaled = collectedCents * MINUTES_PER_HOUR;
   const half = Math.floor(billableMinutes / 2);
   return Math.floor((scaled + half) / billableMinutes);
@@ -184,11 +184,10 @@ export function computeFirmAnalytics(ledger: TimeBillingLedger, asOfDate: string
   const operating = ledger.invoices.filter(isOperatingInvoice);
   const billedCents = sumCents(operating.map(invoiceBilledCents));
   const collectedCents = sumCents(operating.map((i) => i.paidCents));
-  const billedFromTime = sumCents(staff.map((s) => s.billedValueCents));
   return {
     asOfDate, staff,
     firmUtilizationBps: computePercentBps(billableMinutes, targetMinutes),
-    billingRealizationBps: computePercentBps(billedFromTime, standardWipCents),
+    billingRealizationBps: computePercentBps(billedCents, standardWipCents),
     collectionRealizationBps: computePercentBps(collectedCents, billedCents),
     effectiveRealizationBps: computePercentBps(collectedCents, standardWipCents),
     effectiveHourlyRateCents: effectiveHourlyRateCents(collectedCents, billableMinutes),
