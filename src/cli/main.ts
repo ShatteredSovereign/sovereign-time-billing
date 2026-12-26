@@ -10,7 +10,7 @@ import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type T
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
 import { enforceLegacyCliScope, runAccessCommand, runHybridCommand } from './cli-hybrid.ts';
-import { TOOL_RELEASE_DATE, buildAgeHintLine, renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './update-notice.ts';
+import { BILLING_HELP, TOOL_RELEASE_DATE, buildAgeHintLine, renderBillingFromParsed, renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './update-notice.ts';
 
 /** Data contract or operation for CLI_VERSION. */
 export const CLI_VERSION = '0.1.0';
@@ -58,6 +58,7 @@ const HELP_TEXT = [
   '  check-update               Manually check npm for a newer release (opt-in)',
   '  feedback                   Show GitHub feedback & issue tracker link',
   SUPPORT_INFO_HELP,
+  BILLING_HELP,
 ].join('\n');
 
 function emitAgeHint(io: CliIo, argv: readonly string[]): void {
@@ -97,6 +98,10 @@ const META_HANDLERS: ReadonlyMap<string, MetaHandler> = new Map([
   ['support-info', (args, io) => {
     io.stdout(`${renderSupportInfoFromParsed(args, 'n/a')}
 `);
+    return Promise.resolve(0);
+  }],
+  ['billing', (args, io) => {
+    io.stdout(`${renderBillingFromParsed(args, { appSlug: 'time-billing', taxPackVersion: 'n/a' })}\n`);
     return Promise.resolve(0);
   }],
   ['feedback', (_args, io) => {
