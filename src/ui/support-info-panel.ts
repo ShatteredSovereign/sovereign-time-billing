@@ -69,3 +69,5 @@ export function injectSupportInfoPanel(html: string, info: SupportInfo, mode: Su
 export function withSupportInfoPanel(html: string, taxPackVersion: string): string {
   return injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion }));
 }
+
+export { injectBillingPanel, renderBillingPanel } from './billing-panel.ts';

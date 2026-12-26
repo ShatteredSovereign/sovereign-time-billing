@@ -10,8 +10,7 @@ import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type T
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
 import { enforceLegacyCliScope, runAccessCommand, runHybridCommand } from './cli-hybrid.ts';
-import { TOOL_RELEASE_DATE, buildAgeHintLine, renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './update-notice.ts';
-import { BILLING_HELP, renderBillingFromParsed } from './billing-cli.ts';
+import { BILLING_HELP, TOOL_RELEASE_DATE, buildAgeHintLine, renderBillingFromParsed, renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './update-notice.ts';
 
 /** Data contract or operation for CLI_VERSION. */
 export const CLI_VERSION = '0.1.0';

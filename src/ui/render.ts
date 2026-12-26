@@ -17,8 +17,7 @@ import { escapeHtml } from './brand.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { renderIsolationPanel, renderAuditIndicator } from './isolation-panel.ts';
 import { renderTimelinePanel, renderWorkbenchPanel } from './panels.ts';
-import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar, withSupportInfoPanel } from './shell-chrome.ts';
-import { injectBillingPanel } from './billing-panel.ts';
+import { TUTORIAL_STORAGE_KEY, injectBillingPanel, renderOverlays, renderTopbar, withSupportInfoPanel } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
 function renderKpiCard(label: string, value: string, sub: string, accent = false): string {
