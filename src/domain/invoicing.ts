@@ -15,8 +15,9 @@ import {
   assertSegregationOfDuties,
   type SuiteContextState,
 } from '../module-contract/index.ts';
+import { appendDiscountLine, collectMilestoneAndAdjLines, collectTimeAndExpenseLines, computeDiscountCents } from './invoice-discount.ts';
 import { appendAuditEvent } from './store.ts';
-import type { CreditMemo, Invoice, InvoiceLine, PaymentRecord, TimeBillingLedger } from './types.ts';
+import type { CreditMemo, Invoice, InvoiceDiscount, InvoiceLine, PaymentRecord, TimeBillingLedger } from './types.ts';
 
 const MAX_REF_LEN = 120;
 const MAX_REASON_LEN = 300;
@@ -30,26 +31,7 @@ export interface GenerateInvoiceInput {
   readonly engagementId: string;
   readonly issueDate: string;
   readonly dueDate: string;
-}
-
-function collectTimeAndExpenseLines(ledger: TimeBillingLedger, engId: string, issueDate: string): InvoiceLine[] {
-  const timeLines: InvoiceLine[] = ledger.timeEntries
-    .filter((t) => t.engagementId === engId && t.billable && t.invoiceId === null && t.date <= issueDate)
-    .map((t) => ({ kind: 'time', sourceId: t.id, description: `Time (${t.minutes}m): ${t.description}`, amountCents: t.amountCents }));
-  const expLines: InvoiceLine[] = ledger.expenses
-    .filter((e) => e.engagementId === engId && e.billable && e.invoiceId === null && e.date <= issueDate)
-    .map((e) => ({ kind: 'expense', sourceId: e.id, description: `Expense (${e.category}): ${e.description}`, amountCents: e.amountCents }));
-  return [...timeLines, ...expLines];
-}
-
-function collectMilestoneAndAdjLines(ledger: TimeBillingLedger, engId: string, issueDate: string): InvoiceLine[] {
-  const msLines: InvoiceLine[] = ledger.milestones
-    .filter((m) => m.engagementId === engId && m.billedInvoiceId === null && m.dueDate <= issueDate)
-    .map((m) => ({ kind: 'milestone', sourceId: m.id, description: `Milestone: ${m.title}`, amountCents: m.amountCents }));
-  const adjLines: InvoiceLine[] = ledger.wipAdjustments
-    .filter((a) => a.engagementId === engId && a.status === 'approved' && a.invoiceId === null && a.date <= issueDate)
-    .map((a) => ({ kind: 'wip-adjustment', sourceId: a.id, description: `WIP Adjustment (${a.reason}): ${a.memo}`, amountCents: a.deltaCents }));
-  return [...msLines, ...adjLines];
+  readonly discount?: InvoiceDiscount;
 }
 
 function collectEngagementLines(ledger: TimeBillingLedger, engId: string, issueDate: string): InvoiceLine[] {
@@ -72,7 +54,7 @@ function lockItems<T extends { readonly id: string }>(
 
 function lockBilledSources(ledger: TimeBillingLedger, lines: readonly InvoiceLine[], invoiceId: string): void {
   const ids = new Set(lines.map((l) => l.sourceId));
-  lockItems(ledger.timeEntries, ids, (t) => ({ ...t, invoiceId }));
+  lockItems(ledger.timeEntries, ids, (t) => ({ ...t, invoiceId, reviewState: 'billed' as const }));
   lockItems(ledger.expenses, ids, (e) => ({ ...e, invoiceId }));
   lockItems(ledger.milestones, ids, (m) => ({ ...m, billedInvoiceId: invoiceId }));
   lockItems(ledger.wipAdjustments, ids, (a) => ({ ...a, invoiceId }));
@@ -82,32 +64,26 @@ function buildInvoiceObject(
   ledger: TimeBillingLedger,
   clientId: string,
   input: GenerateInvoiceInput,
-  lines: readonly InvoiceLine[],
+  baseLines: readonly InvoiceLine[],
 ): Invoice {
-  const subtotalCents = sumCents(lines.map((l) => l.amountCents));
+  const subtotalCents = sumCents(baseLines.map((l) => l.amountCents));
   if (subtotalCents <= 0) fail('INVALID_INPUT', 'Invoice subtotal must be strictly positive');
+  const discountCents = computeDiscountCents(subtotalCents, input.discount);
+  const totalCents = subtotalCents - discountCents;
+  if (totalCents <= 0) fail('INVALID_INPUT', 'Invoice total after discount must be strictly positive');
+  const lines = appendDiscountLine(baseLines, input.discount, discountCents);
   const seq = ledger.nextInvoiceSeq;
   const invoiceNumber = `INV-${input.issueDate.slice(0, 4)}-${String(seq).padStart(4, '0')}`;
   const idempotencyKey = createHash('sha256')
-    .update(`${input.engagementId}|${input.issueDate}|${lines.map((l) => l.sourceId).join(',')}`)
+    .update(`${input.engagementId}|${input.issueDate}|${baseLines.map((l) => l.sourceId).join(',')}`)
     .digest('hex');
   (ledger as { nextInvoiceSeq: number }).nextInvoiceSeq = seq + 1;
   return {
-    id: `inv-${randomUUID().slice(0, 8)}`,
-    invoiceNumber,
-    clientId,
-    engagementId: input.engagementId,
-    issueDate: input.issueDate,
-    dueDate: input.dueDate,
-    status: 'draft',
-    lines,
-    subtotalCents,
-    creditCents: 0,
-    paidCents: 0,
-    balanceCents: subtotalCents,
-    createdBySeatId: null,
-    approvedBySeatId: null,
-    idempotencyKey,
+    id: `inv-${randomUUID().slice(0, 8)}`, invoiceNumber, clientId, engagementId: input.engagementId,
+    issueDate: input.issueDate, dueDate: input.dueDate, status: 'draft', lines,
+    subtotalCents, discountCents, discountReason: input.discount?.reason ?? null, totalCents,
+    creditCents: 0, paidCents: 0, balanceCents: totalCents,
+    createdBySeatId: null, approvedBySeatId: null, idempotencyKey,
   };
 }
 
@@ -127,7 +103,7 @@ export function generateEngagementInvoice(
   const lines = collectEngagementLines(ledger, engagement.id, issueDate);
   if (lines.length === 0) fail('STATE_CONFLICT', `No billable WIP items found for engagement: ${engagement.id}`);
 
-  const draft = buildInvoiceObject(ledger, engagement.clientId, { engagementId: engagement.id, issueDate, dueDate }, lines);
+  const draft = buildInvoiceObject(ledger, engagement.clientId, { engagementId: engagement.id, issueDate, dueDate, ...(input.discount !== undefined ? { discount: input.discount } : {}) }, lines);
   const invoice: Invoice = { ...draft, createdBySeatId: context.activeSeatId };
   ledger.invoices.push(invoice);
   lockBilledSources(ledger, lines, invoice.id);

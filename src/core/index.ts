@@ -7,6 +7,7 @@ export {
   assertNonNegativeCents,
   assertPositiveCents,
   computePercentBps,
+  computeSecondsAmountCents,
   computeTimeAmountCents,
   formatCents,
   formatPercentBps,
@@ -21,6 +22,14 @@ export {
   assertSafeId,
   daysBetweenIsoDates,
 } from './validate.ts';
+export {
+  DEFAULT_TIME_ZONE,
+  assertIanaTimeZone,
+  assertIsoTimestamp,
+  computeElapsedRawSeconds,
+  roundSecondsToIncrementMinutes,
+  toLocalDateInZone,
+} from './time.ts';
 export { encodeCsv, formatCsvCell, neutralizeCsvCell } from './csv.ts';
 export {
   assertInsideRoot,

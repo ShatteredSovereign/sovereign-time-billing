@@ -3,8 +3,10 @@
  */
 import { formatCents, formatPercentBps, sumCents } from '../core/index.ts';
 import {
+  buildReviewQueueSummary,
   computeArAging,
   computeStaffMetrics,
+  getBusinessPreset,
   getClientTrustBalanceCents,
   getEngagementWip,
   getTotalTrustLiabilityCents,
@@ -26,6 +28,24 @@ function renderStaffRows(ledger: TimeBillingLedger): string {
       (r) =>
         `<tr><td>${escapeHtml(r.staffName)}</td><td class="num">${r.billableMinutes}m</td><td class="num">${escapeHtml(formatPercentBps(r.utilizationBps))}</td><td class="num">${escapeHtml(formatPercentBps(r.realizationBps))}</td><td class="num">${escapeHtml(formatCents(r.billedValueCents))}</td></tr>`,
     )
+    .join('');
+}
+
+function renderReviewRows(ledger: TimeBillingLedger): string {
+  const q = buildReviewQueueSummary(ledger);
+  if (q.items.length === 0) return '<tr><td colspan="6" class="muted">Review queue is clear.</td></tr>';
+  return q.items
+    .map((item) => {
+      const flags = item.integrityFlags.length > 0 ? item.integrityFlags.join(', ') : 'none';
+      return `<tr><td>${escapeHtml(item.staffId)}</td><td>${escapeHtml(item.engagementId)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(item.reviewState)}</td><td class="num">${item.rawSeconds}s / ${item.billedMinutes}m</td><td>${escapeHtml(flags)}</td></tr>`;
+    })
+    .join('');
+}
+
+function renderCodeRows(ledger: TimeBillingLedger): string {
+  if (ledger.billingCodes.length === 0) return '<tr><td colspan="4" class="muted">No billing codes configured yet.</td></tr>';
+  return ledger.billingCodes
+    .map((c) => `<tr><td>${escapeHtml(c.code)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.category)}</td><td>${c.active ? 'active' : 'archived'}</td></tr>`)
     .join('');
 }
 
@@ -70,7 +90,7 @@ function buildDashboardCss(): string {
     'table{width:100%;border-collapse:collapse;font-size:.9rem;}',
     `th,td{padding:8px 10px;border-bottom:1px solid ${t.border};text-align:left;}`,
     `th{color:${t.inkMuted};font-weight:600;background:${t.bgSubtle};}`,
-    `.num{text-align:right;font-variant-numeric:tabular-nums;}`,
+    '.num{text-align:right;font-variant-numeric:tabular-nums;}',
     `.emerald{color:${t.emerald};font-weight:600;}`,
     `.muted{color:${t.inkMuted};}`,
   ].join('');
@@ -81,20 +101,25 @@ export function renderDashboardHtml(ledger: TimeBillingLedger, asOfDate: string,
   const totalWip = sumCents(ledger.engagements.map((e) => getEngagementWip(ledger, e.id).netUnbilledWipCents));
   const totalAr = sumCents(computeArAging(ledger, asOfDate).map((a) => a.totalOpenCents));
   const totalTrust = getTotalTrustLiabilityCents(ledger);
+  const preset = getBusinessPreset(ledger.settings.preset);
+  const queue = buildReviewQueueSummary(ledger);
   return [
     '<!doctype html><html lang="en"><head><meta charset="utf-8"/>',
     `<title>Sovereign Time &amp; Billing — ${escapeHtml(companyName)}</title><style>${buildDashboardCss()}</style></head><body>`,
     `<header><div class="brand">${renderSovereignEmblemSvg()}<span>Sovereign Time &amp; Billing</span></div>`,
-    `<div class="badge">${escapeHtml(companyName)} · ${escapeHtml(TIME_BILLING_MANIFEST.moduleContractTag)}</div></header><main>`,
+    `<div class="badge">${escapeHtml(companyName)} · ${escapeHtml(preset.displayName)} · ${escapeHtml(TIME_BILLING_MANIFEST.moduleContractTag)}</div></header><main>`,
     '<div class="grid">',
-    renderKpiCard('Unbilled WIP', formatCents(totalWip), `${ledger.engagements.length} engagements`, true),
+    renderKpiCard('Unbilled WIP', formatCents(totalWip), `${ledger.engagements.length} ${preset.containerLabel.toLowerCase()}s`, true),
     renderKpiCard('Open AR', formatCents(totalAr), `${ledger.invoices.length} invoices`),
+    renderKpiCard('Review Queue', String(queue.items.length), `${queue.flaggedCount} flagged · ${queue.pendingIdlePrompts.length} idle prompts`),
+    renderKpiCard('Active Capture', `${ledger.activeTimers.length}T / ${ledger.passiveSessions.length}P`, `${ledger.interruptedSessions.length} suspended · ${escapeHtml(ledger.settings.timeZone)}`),
     renderKpiCard('Client Trust (IOLTA)', formatCents(totalTrust), 'Segregated · zero commingling'),
-    renderKpiCard('Active Timers', String(ledger.activeTimers.length), `${ledger.timeEntries.length} time entries`),
     '</div>',
+    `<section class="panel"><h2>Owner Review Queue &amp; Integrity Flags</h2><table><thead><tr><th>Staff</th><th>${escapeHtml(preset.containerLabel)}</th><th>Source</th><th>State</th><th class="num">Raw / Billed</th><th>Integrity Flags</th></tr></thead><tbody>${renderReviewRows(ledger)}</tbody></table></section>`,
+    `<section class="panel"><h2>Billing Codes (${escapeHtml(preset.displayName)})</h2><table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th></tr></thead><tbody>${renderCodeRows(ledger)}</tbody></table></section>`,
     `<section class="panel"><h2>Staff Utilization &amp; Realization</h2><table><thead><tr><th>Staff</th><th class="num">Billable</th><th class="num">Utilization</th><th class="num">Realization</th><th class="num">Billed</th></tr></thead><tbody>${renderStaffRows(ledger)}</tbody></table></section>`,
-    `<section class="panel"><h2>AR Aging (30 / 60 / 90 / 120+ Days as of ${escapeHtml(asOfDate)})</h2><table><thead><tr><th>Client</th><th class="num">Current</th><th class="num">1-30</th><th class="num">31-60</th><th class="num">61-90</th><th class="num">91-120+</th><th class="num">Total Open</th></tr></thead><tbody>${renderAgingRows(ledger, asOfDate)}</tbody></table></section>`,
-    `<section class="panel"><h2>Segregated Client Trust / IOLTA Subledgers</h2><table><thead><tr><th>Client</th><th class="num">Transactions</th><th class="num">Trust Balance</th></tr></thead><tbody>${renderTrustRows(ledger)}</tbody></table></section>`,
+    `<section class="panel"><h2>AR Aging (30 / 60 / 90 / 120+ Days as of ${escapeHtml(asOfDate)})</h2><table><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Current</th><th class="num">1-30</th><th class="num">31-60</th><th class="num">61-90</th><th class="num">91-120+</th><th class="num">Total Open</th></tr></thead><tbody>${renderAgingRows(ledger, asOfDate)}</tbody></table></section>`,
+    `<section class="panel"><h2>Segregated Client Trust / IOLTA Subledgers</h2><table><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Transactions</th><th class="num">Trust Balance</th></tr></thead><tbody>${renderTrustRows(ledger)}</tbody></table></section>`,
     '</main></body></html>',
   ].join('');
 }

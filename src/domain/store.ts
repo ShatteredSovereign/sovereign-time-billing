@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  DEFAULT_TIME_ZONE,
   assertInsideRoot,
   ensureSafeDir,
   fail,
@@ -12,23 +13,53 @@ import {
   readBoundedUtf8,
   writeJsonAtomic,
 } from '../core/index.ts';
-import type { AuditLogEvent, TimeBillingLedger } from './types.ts';
+import type { AuditLogEvent, TimeBillingLedger, TimeBillingSettings, TimeEntry } from './types.ts';
 
 const LEDGER_FILENAME = 'ledger.json';
 const GENESIS_HASH = '0'.repeat(64);
+const SECONDS_PER_MINUTE = 60;
+const DEFAULT_FIRM_RATE_CENTS = 20_000;
+const DEFAULT_INCREMENT_MINUTES = 6;
+const DEFAULT_MIN_CAPTURE_SECONDS = 15;
+const DEFAULT_MAX_SESSION_SECONDS = 28_800;
+const DEFAULT_IDLE_THRESHOLD_SECONDS = 900;
+const DEFAULT_MAX_DAILY_MANUAL_MINUTES = 960;
+const DEFAULT_LARGE_ADJUSTMENT_MINUTES = 30;
+
+/** Create default firm-level hybrid time & billing settings. */
+export function createDefaultSettings(): TimeBillingSettings {
+  return {
+    timeZone: DEFAULT_TIME_ZONE,
+    preset: 'cpa_firm',
+    firmDefaultRateCents: DEFAULT_FIRM_RATE_CENTS,
+    billingIncrementMinutes: DEFAULT_INCREMENT_MINUTES,
+    minCaptureSeconds: DEFAULT_MIN_CAPTURE_SECONDS,
+    maxSessionSeconds: DEFAULT_MAX_SESSION_SECONDS,
+    idleThresholdSeconds: DEFAULT_IDLE_THRESHOLD_SECONDS,
+    maxDailyManualMinutes: DEFAULT_MAX_DAILY_MANUAL_MINUTES,
+    largeAdjustmentThresholdMinutes: DEFAULT_LARGE_ADJUSTMENT_MINUTES,
+  };
+}
 
 /** Create an empty initialized Time & Billing ledger. */
 export function createEmptyLedger(): TimeBillingLedger {
   return {
     schemaVersion: '1.0.0',
     nextInvoiceSeq: 1,
+    settings: createDefaultSettings(),
     clients: [],
     staff: [],
     rateOverrides: [],
+    billingCodes: [],
     engagements: [],
+    workTargets: [],
     milestones: [],
     activeTimers: [],
+    passiveSessions: [],
+    pendingIdlePrompts: [],
+    interruptedSessions: [],
     timeEntries: [],
+    timeAdjustments: [],
     expenses: [],
     wipAdjustments: [],
     invoices: [],
@@ -89,6 +120,43 @@ export function verifyAuditChain(ledger: TimeBillingLedger): boolean {
   return true;
 }
 
+function buildEntryDefaults(raw: Partial<TimeEntry>, fallbackTz: string): Partial<TimeEntry> {
+  const mins = typeof raw.minutes === 'number' ? raw.minutes : 0;
+  const date = typeof raw.date === 'string' ? raw.date : '';
+  const reviewState = raw.invoiceId !== null && raw.invoiceId !== undefined ? 'billed' : 'approved';
+  return {
+    localDate: date, timeZone: fallbackTz, startedAt: null, endedAt: null,
+    rawSeconds: mins * SECONDS_PER_MINUTE, billedMinutes: mins, source: 'manual',
+    reviewState, needsReview: false, reviewFlagReason: null, integrityFlags: [],
+    idleOverrideSeconds: 0, billingCodeId: null, workTargetId: null, workLocation: null,
+    crewTag: null, equipmentTag: null, wipHeld: false,
+  };
+}
+
+function normalizeLegacyEntry(raw: Partial<TimeEntry>, fallbackTz: string): TimeEntry {
+  return { ...buildEntryDefaults(raw, fallbackTz), ...raw } as TimeEntry;
+}
+
+function arrayOrEmpty<T>(val: readonly T[] | undefined): T[] {
+  return Array.isArray(val) ? (val as readonly T[]).slice() : [];
+}
+
+function hydrateLedgerDefaults(parsed: Partial<TimeBillingLedger>): TimeBillingLedger {
+  const defaults = createEmptyLedger();
+  const settings: TimeBillingSettings = { ...defaults.settings, ...(parsed.settings ?? {}) };
+  const entries = arrayOrEmpty(parsed.timeEntries).map((e) => normalizeLegacyEntry(e, settings.timeZone));
+  return {
+    ...defaults, ...parsed, settings,
+    billingCodes: arrayOrEmpty(parsed.billingCodes),
+    workTargets: arrayOrEmpty(parsed.workTargets),
+    passiveSessions: arrayOrEmpty(parsed.passiveSessions),
+    pendingIdlePrompts: arrayOrEmpty(parsed.pendingIdlePrompts),
+    interruptedSessions: arrayOrEmpty(parsed.interruptedSessions),
+    timeAdjustments: arrayOrEmpty(parsed.timeAdjustments),
+    timeEntries: entries,
+  };
+}
+
 /** Load or initialize a TimeBillingLedger inside a user-chosen data directory. */
 export function loadLedger(dataDir: string): TimeBillingLedger {
   const safeDir = ensureSafeDir(dataDir);
@@ -101,7 +169,7 @@ export function loadLedger(dataDir: string): TimeBillingLedger {
   if (parsed === null || typeof parsed !== 'object' || parsed.schemaVersion !== '1.0.0' || !Array.isArray(parsed.clients)) {
     fail('STORAGE_CORRUPT', `Invalid or unsupported ledger schema at ${filePath}`);
   }
-  return parsed as TimeBillingLedger;
+  return hydrateLedgerDefaults(parsed);
 }
 
 /** Persist a TimeBillingLedger atomically to <dataDir>/ledger.json. */
