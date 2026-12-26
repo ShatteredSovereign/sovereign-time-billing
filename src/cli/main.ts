@@ -1,0 +1,138 @@
+/**
+ * Standalone CLI entrypoint for sovereign-time-billing (stb).
+ */
+import { TimeBillingError } from '../core/index.ts';
+import { resolveModuleDataDir } from '../module-contract/index.ts';
+import { startTimeBillingServer } from '../ui/index.ts';
+import { parseCliArgs, type ParsedCliArgs } from './args.ts';
+import { CHECK_UPDATE_FAILED, CHECK_UPDATE_OK, checkNpmUpdate, type FetchLike } from './check-update.ts';
+import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type TerminalFacts } from './cli-star-links.ts';
+import { runCoreCommand } from './commands.ts';
+import { runBillingCommand } from './commands-billing.ts';
+import { TOOL_RELEASE_DATE, buildAgeHintLine } from './update-notice.ts';
+
+export const CLI_VERSION = '0.1.0';
+const PKG_NAME = 'sovereign-time-billing';
+
+/** Data contract for CliIo. */
+export interface CliIo {
+  readonly stdout: (text: string) => void;
+  readonly stderr: (text: string) => void;
+  readonly facts: TerminalFacts;
+  readonly isStderrTty: boolean;
+  readonly now?: Date;
+  readonly fetchImpl?: FetchLike;
+}
+
+const HELP_TEXT = [
+  'sovereign-time-billing (stb) — Local-first CPA Time, WIP, Billing, Trust/IOLTA & AR Engine',
+  '',
+  'Usage: stb <command> [subcommand] [--data-dir <path>] [--json]',
+  '',
+  'Commands:',
+  '  init                       Initialize a local time-billing data folder',
+  '  manifest                   Print sovereign.module.v1 bolt-in manifest',
+  '  client <add|list>          Manage clients',
+  '  staff <add|list>           Manage staff members and billing/cost rates',
+  '  engagement <add|list>      Manage engagements (tax, audit, advisory, bookkeeping)',
+  '  timer <start|stop>         Start or stop a live staff timer',
+  '  time <add|list>            Record or list manual time entries',
+  '  expense <add|list>         Record or list billable/non-billable expenses',
+  '  wip <summary|staff>        Unbilled WIP summary and staff utilization/realization',
+  '  invoice <create|batch|approve|list>  Single and batch engagement invoicing',
+  '  payment record             Record invoice payment',
+  '  aging [--as-of YYYY-MM-DD] Compute 30/60/90/120+ AR aging buckets',
+  '  trust <deposit|transfer|balance>     Segregated client trust / IOLTA ledger',
+  '  gl-export [--csv]          Export balanced double-entry GL journal entries',
+  '  ui [--port 4310]           Start standalone local Web UI on 127.0.0.1',
+  '  check-update               Manually check npm for a newer release (opt-in)',
+  '  feedback                   Show GitHub feedback & issue tracker link',
+].join('\n');
+
+function emitAgeHint(io: CliIo, argv: readonly string[]): void {
+  const hint = buildAgeHintLine({
+    toolName: 'stb',
+    version: CLI_VERSION,
+    releaseDate: TOOL_RELEASE_DATE,
+    now: io.now ?? new Date(),
+    isStderrTty: io.isStderrTty,
+    argv,
+    env: io.facts.env,
+  });
+  if (hint !== null) io.stderr(`${hint}\n`);
+}
+
+function printOutput(io: CliIo, payload: unknown): void {
+  if (typeof payload === 'string') {
+    io.stdout(payload.endsWith('\n') ? payload : `${payload}\n`);
+    return;
+  }
+  io.stdout(`${JSON.stringify(payload, null, 2)}\n`);
+}
+
+function formatError(err: unknown): string {
+  if (err instanceof TimeBillingError) return `[${err.code}] ${err.message}`;
+  if (err instanceof Error) return err.message;
+  return String(err);
+}
+
+type MetaHandler = (args: ParsedCliArgs, io: CliIo) => Promise<number>;
+
+const META_HANDLERS: ReadonlyMap<string, MetaHandler> = new Map([
+  ['help', ( _args, io) => {
+    io.stdout(`${HELP_TEXT}${showStarLinks(io.facts) ? STAR_LINKS_HELP : ''}\n`);
+    return Promise.resolve(0);
+  }],
+  ['feedback', (_args, io) => {
+    io.stdout(`Report issues or feature requests: ${ISSUES_URL}\n${showStarLinks(io.facts) ? STAR_LINKS_FEEDBACK : ''}`);
+    return Promise.resolve(0);
+  }],
+  ['check-update', async (args, io) => {
+    const res = await checkNpmUpdate(PKG_NAME, CLI_VERSION, io.fetchImpl);
+    printOutput(io, args.bools.has('json') ? res : res.message);
+    return res.status === 'error' ? CHECK_UPDATE_FAILED : CHECK_UPDATE_OK;
+  }],
+  ['ui', async (args, io) => {
+    const baseDir = args.flags.get('data-dir') ?? '.sovereign-time-billing';
+    const port = Number(args.flags.get('port') ?? '4310');
+    const started = await startTimeBillingServer({ dataDir: resolveModuleDataDir(baseDir), port });
+    io.stdout(`Sovereign Time & Billing UI listening on ${started.url}\n`);
+    return 0;
+  }],
+]);
+
+function resolveMetaKey(cmd: string | undefined, args: ParsedCliArgs): string | null {
+  if (cmd === undefined || args.bools.has('help')) return 'help';
+  return META_HANDLERS.has(cmd) ? cmd : null;
+}
+
+function dispatchDomainCommand(cmd: string, args: ParsedCliArgs, io: CliIo): number {
+  const baseDir = args.flags.get('data-dir') ?? '.sovereign-time-billing';
+  const result = runCoreCommand(cmd, args, baseDir) ?? runBillingCommand(cmd, args, baseDir);
+  if (result === null) {
+    io.stderr(`Unknown command: ${cmd}. Run "stb --help" for usage.\n`);
+    return 2;
+  }
+  printOutput(io, result);
+  return 0;
+}
+
+/** Run the CLI with injected I/O (deterministic and testable). */
+export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
+  emitAgeHint(io, argv);
+  try {
+    const args = parseCliArgs(argv);
+    if (args.bools.has('version')) {
+      io.stdout(`${PKG_NAME} ${CLI_VERSION}\n`);
+      return 0;
+    }
+    const cmd = args.positionals[0];
+    const metaKey = resolveMetaKey(cmd, args);
+    const metaFn = metaKey !== null ? META_HANDLERS.get(metaKey) : undefined;
+    if (metaFn !== undefined) return await metaFn(args, io);
+    return dispatchDomainCommand(cmd ?? '', args, io);
+  } catch (err) {
+    io.stderr(`Error: ${formatError(err)}\n`);
+    return 1;
+  }
+}

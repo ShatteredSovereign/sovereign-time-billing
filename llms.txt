@@ -1,0 +1,8 @@
+# sovereign-time-billing
+
+> Standalone local-first CPA firm & solo-practice Time, WIP, Billing, Retainer/Trust (IOLTA), and AR engine with `sovereign.module.v1` (`sovereign.time-billing.v1`) bolt-in for `sovereign-accounting`.
+
+- Entrypoints: `sovereign-time-billing`, `sovereign-time-billing/module`, `sovereign-time-billing/ui`
+- CLI binary: `stb` (`sovereign-time-billing`)
+- Contracts: `sovereign.module.v1`, `sovereign.time-billing.v1`, `sovereign.gl-sync.v1`
+- License: MIT

@@ -1,0 +1,10 @@
+name: Feature Request
+description: Suggest a new capability or sovereign.module.v1 enhancement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+    validations:
+      required: true

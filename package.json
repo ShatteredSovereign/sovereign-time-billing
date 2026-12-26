@@ -1,0 +1,84 @@
+{
+  "name": "sovereign-time-billing",
+  "version": "0.1.0",
+  "description": "Standalone local-first CPA firm & solo-practice Time, WIP, Billing, Retainer/Trust (IOLTA), and AR engine with sovereign.module.v1 bolt-in for sovereign-accounting.",
+  "license": "MIT",
+  "author": "Tyler Tolbert",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShatteredSovereign/sovereign-time-billing.git"
+  },
+  "homepage": "https://github.com/ShatteredSovereign/sovereign-time-billing#readme",
+  "bugs": {
+    "url": "https://github.com/ShatteredSovereign/sovereign-time-billing/issues"
+  },
+  "keywords": [
+    "time-tracking",
+    "billing",
+    "wip",
+    "invoicing",
+    "ar-aging",
+    "trust-accounting",
+    "iolta",
+    "retainer",
+    "cpa",
+    "accounting",
+    "local-first",
+    "cli",
+    "nodejs",
+    "typescript",
+    "grok build",
+    "cursor"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./module": {
+      "types": "./dist/module-contract/index.d.ts",
+      "default": "./dist/module-contract/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "sovereign-time-billing": "dist/cli/bin.js",
+    "stb": "dist/cli/bin.js"
+  },
+  "files": [
+    "dist/",
+    "media/icon.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "node --test --test-reporter=spec \"test/**/*.test.ts\"",
+    "test:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.ts\" && node scripts/lcov-to-summary.mjs",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "data-guard": "node scripts/data-guard.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "stress": "node scripts/stress.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run data-guard && npm run test:coverage && npm run build && npm run smoke",
+    "prepack": "npm run build",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0"
+  }
+}
