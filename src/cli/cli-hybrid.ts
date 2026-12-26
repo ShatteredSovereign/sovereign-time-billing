@@ -130,3 +130,4 @@ export function runHybridCommand(cmd: string, args: CliArgsLike, baseDir: string
 }
 
 export { enforceLegacyCliScope, runAccessCommand } from './cli-access.ts';
+export { runPracticeCommand } from './cli-practice.ts';

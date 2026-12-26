@@ -8,6 +8,7 @@ export type TimeBillingErrorCode =
   | 'NOT_FOUND'
   | 'TRUST_INSUFFICIENT'
   | 'TRUST_COMMINGLING'
+  | 'TRUST_OUT_OF_BALANCE'
   | 'RBAC_DENIED'
   | 'SEGREGATION_OF_DUTIES'
   | 'STATE_CONFLICT'

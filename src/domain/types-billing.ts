@@ -116,7 +116,7 @@ export interface WipAdjustment {
 
 /** Data contract for InvoiceLine. */
 export interface InvoiceLine {
-  readonly kind: 'time' | 'expense' | 'milestone' | 'wip-adjustment' | 'discount';
+  readonly kind: 'time' | 'expense' | 'milestone' | 'wip-adjustment' | 'discount' | 'retainer' | 'subscription' | 'replenishment';
   readonly sourceId: string;
   readonly description: string;
   readonly amountCents: number;
@@ -150,6 +150,8 @@ export interface Invoice {
   readonly createdBySeatId: string | null;
   readonly approvedBySeatId: string | null;
   readonly idempotencyKey: string;
+  /** Absent on legacy invoices; treat as operating fees. */
+  readonly purpose?: 'operating' | 'trust-replenishment';
 }
 
 /** Data contract for PaymentRecord. */

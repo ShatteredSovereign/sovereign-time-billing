@@ -4,5 +4,6 @@
 
 - Entrypoints: `sovereign-time-billing`, `sovereign-time-billing/module`, `sovereign-time-billing/ui`
 - CLI binary: `stb` (`sovereign-time-billing`)
+- Practice commands: `retainer`, `evergreen`, `progress`, `analytics`, `trust statement`, `trust reconcile`
 - Contracts: `sovereign.module.v1`, `sovereign.time-billing.v1`, `sovereign.gl-sync.v1`
 - License: MIT
