@@ -2,7 +2,14 @@
  * Multi-year client billing file catalog, YoY rollover links, and binder archive types.
  * Money fields are integer cents. Year counters reset to 0 (JSON-safe equivalent of 0n).
  */
-import type { Engagement, Invoice, RateOverride, TrustTransaction } from '../domain/types-billing.ts';
+import type {
+  Engagement,
+  ExpenseEntry,
+  Invoice,
+  PaymentRecord,
+  RateOverride,
+  TrustTransaction,
+} from '../domain/types-billing.ts';
 import type { EvergreenRetainer, RecurringFeeSchedule } from '../domain/types-practice.ts';
 import type { TimeEntry } from '../domain/types.ts';
 
@@ -52,7 +59,9 @@ export interface ClientBillingFile {
   readonly recurringFees: readonly ClientFileLinked<RecurringFeeSchedule>[];
   readonly evergreenRetainers: readonly ClientFileLinked<EvergreenRetainer>[];
   readonly timeEntries: readonly ClientFileLinked<TimeEntry>[];
+  readonly expenses?: readonly ClientFileLinked<ExpenseEntry>[];
   readonly invoices: readonly ClientFileLinked<Invoice>[];
+  readonly payments?: readonly ClientFileLinked<PaymentRecord>[];
   readonly trustLedger: readonly ClientFileLinked<TrustTransaction>[];
   readonly trustOpeningBalanceCents: number;
   readonly billedWipCents: number;

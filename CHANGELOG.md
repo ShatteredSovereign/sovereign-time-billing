@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Features
-- First-class year-scoped client billing files with optional `clientId` / `engagementId` linking, deterministic `listClientBillingFiles` / `listClientYears` queries, and idempotent `rolloverClientBillingYear` / `rolloverClientBillingFile`. Rollover carries the active client profile, standard rate cards, active recurring engagements, and ending trust/retainer balances as next-year opening balances with an explicit audit trail, resets billed WIP and realization counters to `0`, and leaves prior-year invoices and trust ledgers immutable.
+- First-class year-scoped client billing files with optional `clientId` / `engagementId` linking, deterministic `listClientBillingFiles` / `listClientYears` queries, and idempotent `rolloverClientBillingYear` / `rolloverClientBillingFile`. Rollover carries the active client profile, standard rate cards, active recurring engagements, ending trust/retainer balances as next-year opening balances, open AR, and unbilled WIP, with an explicit audit trail. Billed WIP and realization counters reset to `0`. Prior-year files stay immutable.
 - Lossless additive schema migration for stored billing client files and ledgers that preserves unknown fields across version updates for client-to-CPA handoff.
 - Deterministic SHA-256 client-binder archive (`sovereign.time-billing.client-archive.v1`) with per-artifact digests, a manifest checksum, and fail-closed `verifyClientBillingArchive` tamper rejection.
 - Structured Keep-a-Changelog sections (`Features`, `Bug fixes`, `Tax-law updates`), offline `stb check-update --changelog/--manifest` multi-version deltas, and a dismissible first-launch What's New state helper that refuses vault/secret paths. Update checks remain strictly user-initiated with zero background phone-home.
@@ -25,6 +25,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 1-click scoped elevation requests (`requestAccessElevation`, approve with `session` | `24h` | `engagement` | `permanent`, or deny), with self-approval blocked and a full audit trail. Session grants end on `session-end` and are capped at 12 hours.
 
 ### Bug fixes
+- Repeat YoY rollover looks up the target file by `fileId` and `clientId`; a cross-client `fileId` collision fails closed with `STATE_CONFLICT` and never returns another client's file.
+- Client-file snapshots copy only rate cards whose `clientId` matches the target client, excluding other clients and untagged overrides. Firm default rates stay on `settings.firmDefaultRateCents`.
+- Archive export and YoY rollover keep only inner records whose `clientId` matches the file owner, so foreign or untagged rows cannot leak or rewrite opening trust balances.
+- Client-binder archives recursively mask tax identifiers and bank routing/account numbers across camelCase, PascalCase, and snake_case field names; `verifyClientBillingArchive` rejects any remaining unmasked value.
+- YoY rollover carries unpaid and partially paid approved invoices, unbilled time/expense WIP, and payments applied to those open invoices, without copying settled items.
+- Exporting a client-binder archive for an unknown `clientId` returns `NOT_FOUND`.
+- Client-file snapshots include `clientId`-scoped payments so AR and cash-receipt history stay complete.
 - Fixed-fee engagement invoices bill due milestones (and expenses/adjustments) without also charging measured hourly time, so Spec E S7-04 billing realization is `6316` bps on `12000 / 19000` rather than `16316` bps from double-billing.
 - Evergreen replenishment evaluates the client available trust balance when every trust posting is untagged, including deposits stored with a null/empty engagement tag, and opens a request when that balance is below the floor.
 - Billing realization now uses net billed revenue after issued credit memos (`billedCents / standardWipCents`), so a 10% credit reports `9000` bps instead of `10000` bps.

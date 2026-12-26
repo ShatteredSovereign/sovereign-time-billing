@@ -61,9 +61,17 @@ function buildLink(clientId: string, source: ClientBillingFile, target: ClientBi
   return { ...base, hash: sha256Canonical(base) };
 }
 
-function existingResult(store: ClientBillingStore, link: BillingRolloverLink): RolloverClientBillingYearResult {
+function requireOwnedTargetFile(store: ClientBillingStore, link: BillingRolloverLink): ClientBillingFile {
   const file = store.files.find((row) => row.fileId === link.targetFileId);
   if (file === undefined) fail('NOT_FOUND', `Rolled-over billing file missing: ${link.targetFileId}`);
+  if (file.clientId !== link.clientId) {
+    fail('STATE_CONFLICT', `Rolled-over billing file ${link.targetFileId} is owned by another client.`);
+  }
+  return file;
+}
+
+function existingResult(store: ClientBillingStore, link: BillingRolloverLink): RolloverClientBillingYearResult {
+  const file = requireOwnedTargetFile(store, link);
   return {
     alreadyRolledOver: true,
     store,
@@ -78,6 +86,15 @@ function assertTargetFree(store: ClientBillingStore, clientId: string, targetYea
   if (findClientBillingFile(store, clientId, targetYear) !== undefined) {
     fail('INVALID_INPUT', `Billing client file already exists for ${clientId} year ${targetYear}.`);
   }
+}
+
+function assertFileIdFree(store: ClientBillingStore, fileId: string, clientId: string): void {
+  const clash = store.files.find((row) => row.fileId === fileId);
+  if (clash === undefined) return;
+  if (clash.clientId !== clientId) {
+    fail('STATE_CONFLICT', `Billing fileId ${fileId} is owned by another client.`);
+  }
+  fail('INVALID_INPUT', `Billing client file already exists for ${clientId} fileId ${fileId}.`);
 }
 
 function assertNonNegativeOpening(source: ClientBillingFile): void {
@@ -97,6 +114,7 @@ export function rolloverClientBillingYear(
   if (existing !== undefined) return existingResult(cloneStore(store), existing);
   const source = requireSourceFile(store, clientId, sourceYear);
   assertTargetFree(store, clientId, targetYear);
+  assertFileIdFree(store, `billing:${clientId}:${targetYear}`, clientId);
   assertNonNegativeOpening(source);
   const file = buildRolledBillingFile(source, targetYear);
   const link = buildLink(clientId, source, file);

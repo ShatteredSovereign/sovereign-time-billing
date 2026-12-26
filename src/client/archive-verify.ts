@@ -2,30 +2,36 @@
  * Fail-closed verifier for sovereign.time-billing.client-archive.v1 binder archives.
  */
 import { fail } from '../core/errors.ts';
-import { containsRawTaxId } from './archive-mask.ts';
+import { containsRawTaxId, isSensitiveArchiveKey } from './archive-mask.ts';
 import { sha256Canonical } from './canonical.ts';
 import { asRecord } from './copy.ts';
 import type { ClientArchiveArtifactDigest, ClientBillingArchiveVerification } from './types.ts';
 import { CLIENT_ARCHIVE_SCHEMA } from './types.ts';
 
-const TAX_ID_KEYS: ReadonlySet<string> = new Set(['taxId', 'tin', 'ein', 'ssn']);
 const SHA256_HEX_LENGTH = 64;
+const UNMASKED_MSG = 'Client billing archive contains an unmasked tax identifier or banking identifier.';
 
-function assertMaskedTaxId(value: unknown, key: string | undefined): void {
-  if (typeof value === 'string' && key !== undefined && TAX_ID_KEYS.has(key) && containsRawTaxId(value)) {
-    fail('INVALID_INPUT', 'Client billing archive contains an unmasked tax identifier.');
-  }
+function rawNumericId(value: number): boolean {
+  if (!Number.isFinite(value)) return false;
+  const digits = String(Math.trunc(Math.abs(value))).replace(/\D/g, '');
+  return digits.length > 4;
 }
 
-function walkRawTaxId(value: unknown, key: string | undefined): void {
-  assertMaskedTaxId(value, key);
+function assertMaskedSensitive(value: unknown, key: string | undefined): void {
+  if (key === undefined || !isSensitiveArchiveKey(key)) return;
+  if (typeof value === 'string' && containsRawTaxId(value)) fail('INVALID_INPUT', UNMASKED_MSG);
+  if (typeof value === 'number' && rawNumericId(value)) fail('INVALID_INPUT', UNMASKED_MSG);
+}
+
+function walkRawSensitiveId(value: unknown, key: string | undefined): void {
+  assertMaskedSensitive(value, key);
   if (Array.isArray(value)) {
-    for (const item of value) walkRawTaxId(item, key);
+    for (const item of value) walkRawSensitiveId(item, key);
     return;
   }
   if (typeof value !== 'object' || value === null) return;
   for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
-    walkRawTaxId(child, childKey);
+    walkRawSensitiveId(child, childKey);
   }
 }
 
@@ -82,12 +88,12 @@ function verifyManifest(rec: Record<string, unknown>): string {
   return claimed;
 }
 
-/** Verifies schema, masked tax ids, per-artifact digests, and the manifest checksum. */
+/** Verifies schema, masked tax/banking ids, per-artifact digests, and the manifest checksum. */
 export function verifyClientBillingArchive(raw: unknown): ClientBillingArchiveVerification {
   const rec = asRecord(raw, 'client billing archive');
   requireSchema(rec);
   if (typeof rec['clientId'] !== 'string') fail('INVALID_INPUT', 'Client billing archive clientId is required.');
-  walkRawTaxId(rec, undefined);
+  walkRawSensitiveId(rec, undefined);
   verifyArtifacts(rec);
   const manifestSha256 = verifyManifest(rec);
   return { ok: true, clientId: rec['clientId'], manifestSha256 };

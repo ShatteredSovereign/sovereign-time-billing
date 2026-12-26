@@ -3,6 +3,7 @@
  */
 import type { TimeBillingLedger } from '../domain/types.ts';
 import { deepCopySafe } from './copy.ts';
+import { ownedByClient } from './file-scope.ts';
 import type { ClientBillingFile, ClientBillingProfile, ClientBillingStore } from './types.ts';
 import { CLIENT_FILE_SCHEMA } from './types.ts';
 
@@ -42,23 +43,38 @@ function invoicesForYear(ledger: TimeBillingLedger, clientId: string, year: numb
   });
 }
 
+function paymentsForFile(ledger: TimeBillingLedger, clientId: string, year: number, invoiceIds: ReadonlySet<string>) {
+  return ledger.payments.filter((row) => {
+    if (!ownedByClient(row, clientId)) return false;
+    return yearOfDate(row.date) === year || invoiceIds.has(row.invoiceId);
+  });
+}
+
+function clientRateCards(ledger: TimeBillingLedger, clientId: string) {
+  return ledger.rateOverrides.filter((row) => ownedByClient(row, clientId));
+}
+
 /** Snapshots one year-scoped client billing file from the live ledger. */
 export function snapshotClientBillingFile(ledger: TimeBillingLedger, clientId: string, year: number): ClientBillingFile {
   const engagements = ledger.engagements.filter((row) => row.clientId === clientId && row.taxYear === year);
   const engagementIds = new Set(engagements.map((row) => row.id));
   const trustLedger = trustThroughYear(ledger, clientId, year).map((row) => deepCopySafe(row) as typeof row);
+  const invoices = invoicesForYear(ledger, clientId, year);
+  const invoiceIds = new Set(invoices.map((row) => row.id));
   return {
     schemaVersion: CLIENT_FILE_SCHEMA,
     fileId: `billing:${clientId}:${year}`,
     year,
     clientId,
     profile: profileOf(ledger, clientId),
-    rateCards: ledger.rateOverrides.filter((row) => row.clientId === clientId || (row.engagementId !== null && engagementIds.has(row.engagementId))),
+    rateCards: clientRateCards(ledger, clientId),
     engagements: engagements.map((row) => deepCopySafe(row) as typeof row),
     recurringFees: ledger.recurringFees.filter((row) => row.clientId === clientId && engagementIds.has(row.engagementId)),
     evergreenRetainers: ledger.evergreenRetainers.filter((row) => row.clientId === clientId && engagementIds.has(row.engagementId)),
     timeEntries: ledger.timeEntries.filter((row) => row.clientId === clientId && yearOfDate(row.date) === year),
-    invoices: invoicesForYear(ledger, clientId, year),
+    expenses: ledger.expenses.filter((row) => row.clientId === clientId && yearOfDate(row.date) === year),
+    invoices,
+    payments: paymentsForFile(ledger, clientId, year, invoiceIds),
     trustLedger,
     trustOpeningBalanceCents: 0,
     billedWipCents: billedWipCents(ledger, clientId, year),
