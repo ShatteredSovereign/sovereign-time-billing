@@ -17,6 +17,7 @@ import {
 } from '../domain/index.ts';
 import { resolveModuleDataDir, TIME_BILLING_MANIFEST } from '../module-contract/index.ts';
 import { requireFlag, type ParsedCliArgs } from './args.ts';
+import { isClientFileSubcommand, runClientFileCommand } from './cli-client-files.ts';
 
 type CoreHandler = (args: ParsedCliArgs, dataDir: string) => unknown;
 
@@ -45,6 +46,7 @@ function handleInit(_args: ParsedCliArgs, dataDir: string): unknown {
 
 function handleClient(args: ParsedCliArgs, dataDir: string): unknown {
   const sub = args.positionals[1];
+  if (isClientFileSubcommand(sub)) return runClientFileCommand(args, dataDir);
   const ledger = loadLedger(dataDir);
   if (sub === 'list') return ledger.clients;
   if (sub === 'add') {
@@ -57,7 +59,7 @@ function handleClient(args: ParsedCliArgs, dataDir: string): unknown {
     saveLedger(dataDir, ledger);
     return rec;
   }
-  fail('INVALID_INPUT', 'Usage: stb client <add|list>');
+  fail('INVALID_INPUT', 'Usage: stb client <add|list|files|years|rollover|archive|verify-archive>');
 }
 
 function handleStaff(args: ParsedCliArgs, dataDir: string): unknown {

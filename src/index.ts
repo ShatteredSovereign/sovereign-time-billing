@@ -83,3 +83,22 @@ export {
   type SetProgressBudgetInput, type StaleTrustCheck, type ThreeWayTrustReconciliation, type TrustBankFeeInput,
   type TrustBankStatement, type TrustOutstandingCheck, type TrustSubledgerRow, type WipAgingBuckets,
 } from './domain/index.ts';
+export {
+  CLIENT_ARCHIVE_SCHEMA, CLIENT_FILE_SCHEMA, canonicalize, createEmptyClientBillingStore,
+  exportClientBillingArchive, findClientBillingFile, listClientBillingFiles, listClientYears,
+  loadClientBillingStore, migrateBillingClientCatalog, migrateBillingClientFile, migrateBillingLedgerAdditive,
+  rolloverClientBillingFile, rolloverClientBillingYear, saveClientBillingStore, sha256Canonical,
+  snapshotClientBillingFile, snapshotClientBillingStore, verifyClientBillingArchive,
+  type BillingRolloverLink, type ClientBillingArchive, type ClientBillingArchiveVerification,
+  type ClientBillingFile, type ClientBillingStore, type RolloverClientBillingYearInput,
+  type RolloverClientBillingYearResult,
+} from './client/index.ts';
+export {
+  computeChangelogDelta, computeManifestDelta, parseChangelog,
+  type ChangelogDelta, type ChangelogVersionDelta,
+} from './support/changelog-delta.ts';
+export { parseChangelog as parseKeepAChangelog } from './support/changelog-parse.ts';
+export {
+  dismissWhatsNew, loadWhatsNewState, markWhatsNewSeen, saveWhatsNewState, shouldShowWhatsNew,
+  type WhatsNewState,
+} from './support/whats-new.ts';

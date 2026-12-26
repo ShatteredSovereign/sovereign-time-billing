@@ -16,7 +16,11 @@
       "src/domain/evergreen.ts",
       "src/domain/progress-billing.ts",
       "src/domain/analytics.ts",
-      "src/domain/trust-recon.ts"
+      "src/domain/trust-recon.ts",
+      "src/client/rollover.ts",
+      "src/client/archive.ts",
+      "src/client/archive-verify.ts",
+      "src/client/migrate.ts"
     ],
     "cliFiles": [
       "src/cli/bin.ts",
@@ -32,7 +36,10 @@
       "src/cli/cli-hybrid.ts",
       "src/cli/cli-review.ts",
       "src/cli/cli-workbench.ts",
-      "src/cli/cli-practice.ts"
+      "src/cli/cli-practice.ts",
+      "src/cli/cli-client-files.ts",
+      "src/cli/check-update-delta.ts",
+      "src/cli/cli-whats-new.ts"
     ]
   }
 }

@@ -81,6 +81,7 @@ export interface FixedFeeMilestone {
 export interface Engagement {
   readonly id: string;
   readonly clientId: string;
+  readonly engagementId?: string;
   readonly name: string;
   readonly type: EngagementType;
   readonly billingModel: BillingModel;

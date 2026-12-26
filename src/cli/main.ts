@@ -5,7 +5,7 @@ import { TimeBillingError } from '../core/index.ts';
 import { resolveModuleDataDir } from '../module-contract/index.ts';
 import { startTimeBillingServer } from '../ui/index.ts';
 import { parseCliArgs, type ParsedCliArgs } from './args.ts';
-import { CHECK_UPDATE_FAILED, CHECK_UPDATE_OK, checkNpmUpdate, type FetchLike } from './check-update.ts';
+import { runCheckUpdateMeta, runWhatsNewMeta, type FetchLike } from './check-update.ts';
 import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type TerminalFacts } from './cli-star-links.ts';
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
@@ -34,7 +34,7 @@ const HELP_TEXT = [
   'Commands:',
   '  init                       Initialize a local time-billing data folder',
   '  manifest                   Print sovereign.module.v1 bolt-in manifest',
-  '  client <add|list>          Manage clients',
+  '  client <add|list|files|years|rollover|archive|verify-archive>  Clients and year-file YoY rollover',
   '  staff <add|list>           Manage staff members and billing/cost rates',
   '  engagement <add|list>      Manage engagements (tax, audit, advisory, bookkeeping)',
   '  timer <start|stop>         Start or stop a live staff timer',
@@ -59,7 +59,8 @@ const HELP_TEXT = [
   '  gl-export [--csv]          Export balanced double-entry GL journal entries',
   '  access <seat-add|assign|time|staff|metrics|wip|realization|request|approve|deny|requests|anomalies>  Staff isolation (--seat <id>)',
   '  ui [--port 4310]           Start standalone local Web UI on 127.0.0.1',
-  '  check-update               Manually check npm for a newer release (opt-in)',
+  '  check-update [--changelog <path>|--manifest <path>]  Manual npm check or offline changelog delta',
+  '  whats-new [--dismiss]      Dismissible first-launch What\'s New (non-vault state)',
   '  feedback                   Show GitHub feedback & issue tracker link',
   SUPPORT_INFO_HELP,
   BILLING_HELP,
@@ -112,11 +113,8 @@ const META_HANDLERS: ReadonlyMap<string, MetaHandler> = new Map([
     io.stdout(`Report issues or feature requests: ${ISSUES_URL}\n${showStarLinks(io.facts) ? STAR_LINKS_FEEDBACK : ''}`);
     return Promise.resolve(0);
   }],
-  ['check-update', async (args, io) => {
-    const res = await checkNpmUpdate(PKG_NAME, CLI_VERSION, io.fetchImpl);
-    printOutput(io, args.bools.has('json') ? res : res.message);
-    return res.status === 'error' ? CHECK_UPDATE_FAILED : CHECK_UPDATE_OK;
-  }],
+  ['check-update', (args, io) => runCheckUpdateMeta(args, io, PKG_NAME, CLI_VERSION)],
+  ['whats-new', (args, io) => Promise.resolve(runWhatsNewMeta(args, io, CLI_VERSION))],
   ['ui', async (args, io) => {
     const baseDir = args.flags.get('data-dir') ?? '.sovereign-time-billing';
     const port = Number(args.flags.get('port') ?? '4310');

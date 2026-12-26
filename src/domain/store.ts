@@ -14,6 +14,7 @@ import {
   readBoundedUtf8,
   writeJsonAtomic,
 } from '../core/index.ts';
+import { migrateBillingLedgerAdditive } from '../client/migrate-ledger.ts';
 import type { TimeBillingLedger, TimeBillingSettings, TimeEntry } from './types.ts';
 
 const LEDGER_FILENAME = 'ledger.json';
@@ -148,10 +149,14 @@ export function loadLedger(dataDir: string): TimeBillingLedger {
   }
   const raw = readBoundedUtf8(filePath);
   const parsed = parseJsonSafe(raw) as Partial<TimeBillingLedger> | null;
-  if (parsed === null || typeof parsed !== 'object' || parsed.schemaVersion !== '1.0.0' || !Array.isArray(parsed.clients)) {
+  if (parsed === null || typeof parsed !== 'object' || !Array.isArray(parsed.clients)) {
     fail('STORAGE_CORRUPT', `Invalid or unsupported ledger schema at ${filePath}`);
   }
-  return hydrateLedgerDefaults(parsed);
+  const migrated = migrateBillingLedgerAdditive(parsed) as Partial<TimeBillingLedger>;
+  if (migrated.schemaVersion !== '1.0.0' || !Array.isArray(migrated.clients)) {
+    fail('STORAGE_CORRUPT', `Invalid or unsupported ledger schema at ${filePath}`);
+  }
+  return hydrateLedgerDefaults(migrated);
 }
 
 /** Persist a TimeBillingLedger atomically to <dataDir>/ledger.json. */
