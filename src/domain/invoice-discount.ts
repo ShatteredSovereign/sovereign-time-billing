@@ -53,15 +53,28 @@ export function isInvoiceableTimeEntry(entry: TimeEntry, engId: string, issueDat
   return entry.reviewState === 'approved' && entry.invoiceId === null && entry.date <= issueDate;
 }
 
+/** Fixed-fee invoices bill milestones; hourly and progress engagements still bill time. */
+function billsTimeEntries(ledger: TimeBillingLedger, engId: string): boolean {
+  return ledger.engagements.find((e) => e.id === engId)?.billingModel !== 'fixed-fee';
+}
+
 /** Collect approved, non-held billable time and expense lines for an engagement up to issueDate. */
 export function collectTimeAndExpenseLines(ledger: TimeBillingLedger, engId: string, issueDate: string): InvoiceLine[] {
-  const timeLines: InvoiceLine[] = ledger.timeEntries
-    .filter((t) => isInvoiceableTimeEntry(t, engId, issueDate))
-    .map((t) => ({ kind: 'time', sourceId: t.id, description: `Time (${t.billedMinutes}m): ${t.description}`, amountCents: t.amountCents }));
+  const timeLines: InvoiceLine[] = billsTimeEntries(ledger, engId)
+    ? ledger.timeEntries
+      .filter((t) => isInvoiceableTimeEntry(t, engId, issueDate))
+      .map((t) => ({ kind: 'time', sourceId: t.id, description: `Time (${t.billedMinutes}m): ${t.description}`, amountCents: t.amountCents }))
+    : [];
   const expLines: InvoiceLine[] = ledger.expenses
     .filter((e) => e.engagementId === engId && e.billable && e.invoiceId === null && e.date <= issueDate)
     .map((e) => ({ kind: 'expense', sourceId: e.id, description: `Expense (${e.category}): ${e.description}`, amountCents: e.amountCents }));
   return [...timeLines, ...expLines];
+}
+
+/** Time entries measured on a fixed-fee invoice without adding hourly charges. */
+export function collectFixedFeeMeasuredTimeIds(ledger: TimeBillingLedger, engId: string, issueDate: string): readonly string[] {
+  if (billsTimeEntries(ledger, engId)) return [];
+  return ledger.timeEntries.filter((t) => isInvoiceableTimeEntry(t, engId, issueDate)).map((t) => t.id);
 }
 
 /** Collect due milestones and approved WIP adjustments for an engagement up to issueDate. */

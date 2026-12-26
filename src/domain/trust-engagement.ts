@@ -7,23 +7,29 @@ import type { TimeBillingLedger, TrustTransaction } from './types.ts';
 /** Reserved IOLTA sub-ledger for firm funds that absorb bank service charges. */
 export const FIRM_TRUST_BUFFER_ID = 'firm-iolta-buffer';
 
+/** Return a posting's engagement tag only when it is a non-empty matter allocation. */
+export function trustEngagementTag(tx: TrustTransaction): string | null {
+  const tag: unknown = tx.engagementId;
+  return typeof tag === 'string' && tag.length > 0 ? tag : null;
+}
+
 /** Compute the engagement-allocated trust balance when that engagement has its own ledger. */
 export function getEngagementTrustBalanceCents(ledger: TimeBillingLedger, engagementId: string): number {
   return sumCents(
     ledger.trustTransactions
-      .filter((t) => t.engagementId === engagementId)
+      .filter((t) => trustEngagementTag(t) === engagementId)
       .map((t) => t.deltaCents),
   );
 }
 
 /** True when any trust posting is allocated to the engagement's own retainer ledger. */
 export function engagementHasTrustAllocation(ledger: TimeBillingLedger, engagementId: string): boolean {
-  return ledger.trustTransactions.some((t) => t.engagementId === engagementId);
+  return ledger.trustTransactions.some((t) => trustEngagementTag(t) === engagementId);
 }
 
 /** True when the client has any engagement-tagged trust posting (per-engagement retainer mode). */
 export function clientHasEngagementTrustAllocation(ledger: TimeBillingLedger, clientId: string): boolean {
-  return ledger.trustTransactions.some((t) => t.clientId === clientId && t.engagementId !== undefined);
+  return ledger.trustTransactions.some((t) => t.clientId === clientId && trustEngagementTag(t) !== null);
 }
 
 /** Resolve an optional engagement allocation that must belong to the trust client. */

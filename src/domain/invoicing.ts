@@ -15,7 +15,13 @@ import {
   assertSegregationOfDuties,
   type SuiteContextState,
 } from '../module-contract/index.ts';
-import { appendDiscountLine, collectMilestoneAndAdjLines, collectTimeAndExpenseLines, computeDiscountCents } from './invoice-discount.ts';
+import {
+  appendDiscountLine,
+  collectFixedFeeMeasuredTimeIds,
+  collectMilestoneAndAdjLines,
+  collectTimeAndExpenseLines,
+  computeDiscountCents,
+} from './invoice-discount.ts';
 import { appendAuditEvent } from './store.ts';
 import type { CreditMemo, Invoice, InvoiceDiscount, InvoiceLine, PaymentRecord, TimeBillingLedger } from './types.ts';
 
@@ -52,8 +58,13 @@ function lockItems<T extends { readonly id: string }>(
   }
 }
 
-function lockBilledSources(ledger: TimeBillingLedger, lines: readonly InvoiceLine[], invoiceId: string): void {
-  const ids = new Set(lines.map((l) => l.sourceId));
+function lockBilledSources(
+  ledger: TimeBillingLedger,
+  lines: readonly InvoiceLine[],
+  invoiceId: string,
+  measuredTimeIds: readonly string[] = [],
+): void {
+  const ids = new Set([...lines.map((l) => l.sourceId), ...measuredTimeIds]);
   lockItems(ledger.timeEntries, ids, (t) => ({ ...t, invoiceId, reviewState: 'billed' as const }));
   lockItems(ledger.expenses, ids, (e) => ({ ...e, invoiceId }));
   lockItems(ledger.milestones, ids, (m) => ({ ...m, billedInvoiceId: invoiceId }));
@@ -106,7 +117,7 @@ export function generateEngagementInvoice(
   const draft = buildInvoiceObject(ledger, engagement.clientId, { engagementId: engagement.id, issueDate, dueDate, ...(input.discount !== undefined ? { discount: input.discount } : {}) }, lines);
   const invoice: Invoice = { ...draft, createdBySeatId: context.activeSeatId };
   ledger.invoices.push(invoice);
-  lockBilledSources(ledger, lines, invoice.id);
+  lockBilledSources(ledger, lines, invoice.id, collectFixedFeeMeasuredTimeIds(ledger, engagement.id, issueDate));
   appendAuditEvent(ledger, 'invoice:create', context.activeSeatId, invoice.invoiceNumber);
   return invoice;
 }
