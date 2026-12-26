@@ -17,7 +17,7 @@ import { escapeHtml } from './brand.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { renderIsolationPanel, renderAuditIndicator } from './isolation-panel.ts';
 import { renderTimelinePanel, renderWorkbenchPanel } from './panels.ts';
-import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar } from './shell-chrome.ts';
+import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar, withSupportInfoPanel } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
 function renderKpiCard(label: string, value: string, sub: string, accent = false): string {
@@ -84,7 +84,7 @@ export function renderDashboardHtml(ledger: TimeBillingLedger, asOfDate: string,
   const preset = getBusinessPreset(ledger.settings.preset);
   const queue = buildReviewQueueSummary(ledger);
   const badge = `${companyName} · ${preset.displayName} · ${TIME_BILLING_MANIFEST.moduleContractTag}`;
-  return [
+  const html = [
     '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"/>',
     '<meta name="viewport" content="width=device-width, initial-scale=1"/>',
     `<script>${THEME_BOOT_SCRIPT}</script>`,
@@ -110,4 +110,5 @@ export function renderDashboardHtml(ledger: TimeBillingLedger, asOfDate: string,
     renderOverlays(),
     `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script></body></html>`,
   ].join('');
+  return withSupportInfoPanel(html, 'n/a');
 }
