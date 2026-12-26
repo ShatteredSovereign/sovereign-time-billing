@@ -63,3 +63,5 @@ export function buildAgeHintLine(input: BuildAgeHintInput): string | null {
   if (age === null || age <= BUILD_AGE_HINT_DAYS) return null;
   return `Note: ${input.toolName} ${input.version} is over ${BUILD_AGE_HINT_DAYS} days old. Run "${input.toolName} check-update" to check npm.`;
 }
+
+export { renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './support-info-cli.ts';

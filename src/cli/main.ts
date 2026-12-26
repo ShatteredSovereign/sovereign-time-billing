@@ -10,7 +10,7 @@ import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type T
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
 import { enforceLegacyCliScope, runAccessCommand, runHybridCommand } from './cli-hybrid.ts';
-import { TOOL_RELEASE_DATE, buildAgeHintLine } from './update-notice.ts';
+import { TOOL_RELEASE_DATE, buildAgeHintLine, renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './update-notice.ts';
 
 /** Data contract or operation for CLI_VERSION. */
 export const CLI_VERSION = '0.1.0';
@@ -57,6 +57,7 @@ const HELP_TEXT = [
   '  ui [--port 4310]           Start standalone local Web UI on 127.0.0.1',
   '  check-update               Manually check npm for a newer release (opt-in)',
   '  feedback                   Show GitHub feedback & issue tracker link',
+  SUPPORT_INFO_HELP,
 ].join('\n');
 
 function emitAgeHint(io: CliIo, argv: readonly string[]): void {
@@ -91,6 +92,11 @@ type MetaHandler = (args: ParsedCliArgs, io: CliIo) => Promise<number>;
 const META_HANDLERS: ReadonlyMap<string, MetaHandler> = new Map([
   ['help', ( _args, io) => {
     io.stdout(`${HELP_TEXT}${showStarLinks(io.facts) ? STAR_LINKS_HELP : ''}\n`);
+    return Promise.resolve(0);
+  }],
+  ['support-info', (args, io) => {
+    io.stdout(`${renderSupportInfoFromParsed(args, 'n/a')}
+`);
     return Promise.resolve(0);
   }],
   ['feedback', (_args, io) => {
