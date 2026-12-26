@@ -16,7 +16,7 @@ interface ParseState {
   readonly bools: Set<string>;
 }
 
-const BOOL_FLAGS: ReadonlySet<string> = new Set(['json', 'help', 'version', 'non-billable', 'csv', 'html', 'export', 'strict']);
+const BOOL_FLAGS: ReadonlySet<string> = new Set(['json', 'help', 'version', 'non-billable', 'csv', 'html', 'export', 'strict', 'dismiss']);
 
 /** Parse argv into positionals, string flags, and boolean flags. */
 export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {

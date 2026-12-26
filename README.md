@@ -71,7 +71,7 @@ npm run stress   # 50 clients, 100 engagements, 2,500 time entries, 100 invoices
 
 ## Zero-Telemetry Update Awareness
 
-`sovereign-time-billing` never phones home on startup or in the background. Run `stb check-update` manually to check npm for a newer release. Interactive terminals receive a single offline stderr hint only when a build is over 90 days old (suppressed in CI, pipes, `--json`, and `NO_UPDATE_NOTIFIER=1`).
+`sovereign-time-billing` never phones home on startup or in the background. Run `stb check-update` manually to check npm for a newer release, or `stb check-update --changelog CHANGELOG.md` for an offline multi-version Features / Bug fixes / Tax-law updates delta. `stb whats-new` records dismissible first-launch state in a non-vault file and refuses `.sovereign/vault`, `.vault`, and `.env` paths. Interactive terminals receive a single offline stderr hint only when a build is over 90 days old (suppressed in CI, pipes, `--json`, and `NO_UPDATE_NOTIFIER=1`).
 
 ## Known Limits
 

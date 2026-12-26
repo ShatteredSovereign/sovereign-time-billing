@@ -1,6 +1,10 @@
 /**
  * Manual opt-in update check against the npm registry (never runs automatically).
  */
+import { resolveModuleDataDir } from '../module-contract/index.ts';
+import type { ParsedCliArgs } from './args.ts';
+import { computeLocalUpdateDelta, formatChangelogDelta, hasLocalUpdateSource } from './check-update-delta.ts';
+import { runWhatsNewCommand } from './cli-whats-new.ts';
 
 export const CHECK_UPDATE_OK = 0;
 export const CHECK_UPDATE_FAILED = 2;
@@ -82,4 +86,42 @@ export async function checkNpmUpdate(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Minimal I/O needed by update meta commands. */
+export interface UpdateMetaIo {
+  readonly stdout: (text: string) => void;
+  readonly fetchImpl?: FetchLike;
+}
+
+function printPayload(io: UpdateMetaIo, payload: unknown): void {
+  if (typeof payload === 'string') {
+    io.stdout(payload.endsWith('\n') ? payload : `${payload}\n`);
+    return;
+  }
+  io.stdout(`${JSON.stringify(payload, null, 2)}\n`);
+}
+
+/** Runs user-initiated check-update: local changelog/manifest delta or npm. */
+export async function runCheckUpdateMeta(
+  args: ParsedCliArgs,
+  io: UpdateMetaIo,
+  packageName: string,
+  currentVersion: string,
+): Promise<number> {
+  if (hasLocalUpdateSource(args)) {
+    const delta = computeLocalUpdateDelta(args, currentVersion);
+    printPayload(io, args.bools.has('json') ? delta : formatChangelogDelta(delta));
+    return CHECK_UPDATE_OK;
+  }
+  const res = await checkNpmUpdate(packageName, currentVersion, io.fetchImpl);
+  printPayload(io, args.bools.has('json') ? res : res.message);
+  return res.status === 'error' ? CHECK_UPDATE_FAILED : CHECK_UPDATE_OK;
+}
+
+/** Runs dismissible What's New against a non-vault state file. */
+export function runWhatsNewMeta(args: ParsedCliArgs, io: UpdateMetaIo, currentVersion: string): number {
+  const baseDir = args.flags.get('data-dir') ?? '.sovereign-time-billing';
+  printPayload(io, runWhatsNewCommand(args, resolveModuleDataDir(baseDir), currentVersion));
+  return 0;
 }
