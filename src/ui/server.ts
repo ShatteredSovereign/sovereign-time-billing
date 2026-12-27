@@ -18,12 +18,15 @@ import {
 import { TIME_BILLING_MANIFEST } from '../module-contract/index.ts';
 import { renderDashboardHtml } from './render.ts';
 import { handleAccessGet, handleAccessPost, isAccessApiPath, writeJson } from './access-routes.ts';
+import { maskedFirmProfile, resolveUiCompanyName } from '../support/entity-profile-apply.ts';
+import { assertLoopbackHost, loopbackUiUrl } from './loopback-host.ts';
 
 /** Data contract for TimeBillingServerOptions. */
 export interface TimeBillingServerOptions {
   readonly dataDir: string;
   readonly companyName?: string;
   readonly port?: number;
+  readonly host?: string;
 }
 
 const HTTP_OK = 200;
@@ -84,10 +87,11 @@ const STATIC_ROUTES: ReadonlyMap<string, (ctx: RouteCtx) => void> = new Map([
   ['/api/gl-export', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(generateGlJournalEntries(loadLedger(ctx.dataDir)))); }],
   ['/api/review-queue', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(buildReviewQueueSummary(loadLedger(ctx.dataDir)))); }],
   ['/api/codes', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(loadLedger(ctx.dataDir).billingCodes)); }],
+  ['/api/entity-profile', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(maskedFirmProfile(loadLedger(ctx.dataDir)))); }],
 ]);
 
 const SENSITIVE_LEGACY_ROUTES: ReadonlySet<string> = new Set([
-  '/api/summary', '/api/review-queue', '/api/gl-export', '/', '/time-billing',
+  '/api/summary', '/api/review-queue', '/api/gl-export', '/api/entity-profile', '/', '/time-billing',
 ]);
 
 /**
@@ -153,26 +157,38 @@ function dispatchRequest(req: IncomingMessage, res: ServerResponse, dataDir: str
   handleGet(req, res, dataDir, companyName);
 }
 
-/** Create a standalone local HTTP server bound strictly to 127.0.0.1. */
+/** Create a standalone local HTTP server bound strictly to a loopback host. */
 export function createTimeBillingServer(options: TimeBillingServerOptions): Server {
-  const companyName = options.companyName ?? 'Standalone Practice';
+  const companyName = resolveUiCompanyName(options.dataDir, options.companyName);
   return createServer((req, res) => {
     dispatchRequest(req, res, options.dataDir, companyName);
   });
 }
 
-/** Start the local server on 127.0.0.1 and return its bound URL and Server handle. */
-export function startTimeBillingServer(
-  options: TimeBillingServerOptions,
-): Promise<{ readonly server: Server; readonly url: string; readonly port: number }> {
-  const server = createTimeBillingServer(options);
-  const requestedPort = options.port ?? 0;
+function boundPort(server: Server, requestedPort: number): number {
+  const addr = server.address();
+  if (typeof addr === 'object' && addr !== null) return addr.port;
+  return requestedPort;
+}
+
+function listenOnHost(
+  server: Server,
+  host: string,
+  requestedPort: number,
+): Promise<{ readonly server: Server; readonly url: string; readonly port: number; readonly host: string }> {
   return new Promise((resolvePromise, rejectPromise) => {
     server.once('error', rejectPromise);
-    server.listen(requestedPort, '127.0.0.1', () => {
-      const addr = server.address();
-      const boundPort = typeof addr === 'object' && addr !== null ? addr.port : requestedPort;
-      resolvePromise({ server, url: `http://127.0.0.1:${boundPort}`, port: boundPort });
+    server.listen(requestedPort, host, () => {
+      const port = boundPort(server, requestedPort);
+      resolvePromise({ server, url: loopbackUiUrl(host, port), port, host });
     });
   });
+}
+
+/** Start the local server on a loopback host and return its bound URL and Server handle. */
+export async function startTimeBillingServer(
+  options: TimeBillingServerOptions,
+): Promise<{ readonly server: Server; readonly url: string; readonly port: number; readonly host: string }> {
+  const host = assertLoopbackHost(options.host ?? '127.0.0.1');
+  return listenOnHost(createTimeBillingServer(options), host, options.port ?? 0);
 }

@@ -58,9 +58,14 @@ export {
   type WorkTargetNode, type WorkTargetStatus,
 } from './domain/index.ts';
 export {
-  SOVEREIGN_DARK_TOKENS, createTimeBillingServer, escapeHtml, renderDashboardHtml, renderSovereignEmblemSvg,
+  SOVEREIGN_DARK_TOKENS, assertLoopbackHost, createTimeBillingServer, escapeHtml, renderDashboardHtml, renderSovereignEmblemSvg,
   startTimeBillingServer, type TimeBillingServerOptions,
 } from './ui/index.ts';
+export {
+  ENTITY_PROFILE_FILENAME, ENTITY_PROFILE_MAX_BYTES, ENTITY_PROFILE_SCHEMA, entityProfileDisplayName,
+  maskEinTin, maskEntityProfile, parseEntityProfile, readEntityProfileFile, redactEinTinText,
+  type EntityProfile, type EntityProfileAddress, type MaskedEntityProfile,
+} from './support/entity-profile.ts';
 export {
   activeGrants, appendAttributedAuditEvent, approveAccessElevation, assignEngagementReviewer, denyAccessElevation,
   detectAccessAnomalies, endAccessSession, listElevationRequests, queryScopedRealization, queryScopedStaff,

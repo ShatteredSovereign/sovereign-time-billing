@@ -31,10 +31,11 @@ npm install
 npm run build
 
 # Initialize a local data folder
-npx stb init --data-dir ./my-firm-data
+npx stb init --data-dir ./my-firm-data --entity-profile ./entity-profile.json
 
 # Add client, staff, engagement, and log time
 npx stb client add --id acme --name "Acme Manufacturing" --data-dir ./my-firm-data
+npx stb profile import ./entity-profile.json --data-dir ./my-firm-data
 npx stb staff add --id s1 --name "Alex CPA" --rate 250.00 --cost-rate 95.00 --data-dir ./my-firm-data
 npx stb engagement add --id e1 --client acme --name "2026 Audit" --type audit --year 2026 --data-dir ./my-firm-data
 npx stb time add --staff s1 --engagement e1 --date 2026-03-01 --minutes 120 --desc "Fieldwork" --data-dir ./my-firm-data
@@ -45,7 +46,7 @@ npx stb invoice create --engagement e1 --date 2026-03-15 --due 2026-04-14 --data
 npx stb gl-export --csv --data-dir ./my-firm-data
 
 # Launch the standalone local Web UI on 127.0.0.1
-npx stb ui --port 4310 --data-dir ./my-firm-data
+npx stb ui --host 127.0.0.1 --port 4310 --no-open --data-dir ./my-firm-data
 ```
 
 ## Flagship Web UI

@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Features
+- Shared `entity-profile.json` (`sovereign.entity-profile.v1`) fail-closed reader/importer for `legalName`, `dbaName`, `ein`, `entityType`, `fiscalYearEnd`, `accountingMethod`, `address`, `phone`, and `email`. CLI: `stb profile import <path>`, `stb init --entity-profile <path>`, and `stb client add --entity-profile <path>`. The local UI loads firm metadata from the imported profile and masks EIN/TIN to `**-***XXXX`.
+- Loopback UI launcher hardening: `stb ui --host 127.0.0.1 --port --open/--no-open` binds loopback-only and opens a browser with detached `spawn` (`shell: false`) on Ubuntu, macOS, and Windows.
+
 - First-class year-scoped client billing files with optional `clientId` / `engagementId` linking, deterministic `listClientBillingFiles` / `listClientYears` queries, and idempotent `rolloverClientBillingYear` / `rolloverClientBillingFile`. Rollover carries the active client profile, standard rate cards, active recurring engagements, ending trust/retainer balances as next-year opening balances, open AR, and unbilled WIP, with an explicit audit trail. Billed WIP and realization counters reset to `0`. Prior-year files stay immutable.
 - Lossless additive schema migration for stored billing client files and ledgers that preserves unknown fields across version updates for client-to-CPA handoff.
 - Deterministic SHA-256 client-binder archive (`sovereign.time-billing.client-archive.v1`) with per-artifact digests, a manifest checksum, and fail-closed `verifyClientBillingArchive` tamper rejection.
@@ -25,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 1-click scoped elevation requests (`requestAccessElevation`, approve with `session` | `24h` | `engagement` | `permanent`, or deny), with self-approval blocked and a full audit trail. Session grants end on `session-end` and are capped at 12 hours.
 
 ### Bug fixes
+- Client-binder archive masking and `verifyClientBillingArchive` now treat bare `routing`/`account` keys, `acctNumber`, `aba`, `acct_no`/`account_no`, plural sensitive arrays, numeric identifier values, and SSN/EIN patterns embedded in free-text strings as sensitive (P1-4).
 - Repeat YoY rollover looks up the target file by `fileId` and `clientId`; a cross-client `fileId` collision fails closed with `STATE_CONFLICT` and never returns another client's file.
 - Client-file snapshots copy only rate cards whose `clientId` matches the target client, excluding other clients and untagged overrides. Firm default rates stay on `settings.firmDefaultRateCents`.
 - Archive export and YoY rollover keep only inner records whose `clientId` matches the file owner, so foreign or untagged rows cannot leak or rewrite opening trust balances.

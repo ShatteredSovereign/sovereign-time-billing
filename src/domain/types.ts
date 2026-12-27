@@ -2,6 +2,7 @@
  * Core domain types for sovereign-time-billing.
  * All money fields are integer cents (FM-023).
  */
+import type { EntityProfile } from '../support/entity-profile.ts';
 import type {
   AuditLogEvent,
   ClientRecord,
@@ -203,4 +204,5 @@ export interface TimeBillingLedger {
   readonly progressBudgets: ProgressBudget[];
   readonly trustBankStatements: TrustBankStatement[];
   readonly trustOutstandingChecks: TrustOutstandingCheck[];
+  firmProfile: EntityProfile | null;
 }

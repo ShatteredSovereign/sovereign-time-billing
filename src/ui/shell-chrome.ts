@@ -17,6 +17,7 @@ interface JumpTarget {
 
 const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'overview', label: 'Overview KPIs', keywords: 'wip ar review trust iolta capture' },
+  { id: 'entity-profile', label: 'Firm Entity Profile', keywords: 'legal name ein dba fiscal' },
   { id: 'timeline', label: 'Unified Timeline', keywords: 'interrupt carve-out timer passive suspended' },
   { id: 'workbench', label: 'Owner WIP Billing Workbench', keywords: 'prior year benchmark scope discount write-down realization' },
   { id: 'isolation', label: 'Staff Time & Pay Isolation', keywords: 'self-only seats roles elevation snooping' },

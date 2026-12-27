@@ -17,6 +17,7 @@ import { escapeHtml } from './brand.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { renderIsolationPanel, renderAuditIndicator } from './isolation-panel.ts';
 import { renderTimelinePanel, renderWorkbenchPanel } from './panels.ts';
+import { renderEntityProfilePanel } from './entity-profile-panel.ts';
 import { TUTORIAL_STORAGE_KEY, injectBillingPanel, renderOverlays, renderTopbar, withSupportInfoPanel } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
@@ -98,6 +99,7 @@ export function renderDashboardHtml(ledger: TimeBillingLedger, asOfDate: string,
     renderKpiCard('Active Capture', `${ledger.activeTimers.length}T / ${ledger.passiveSessions.length}P`, `${ledger.interruptedSessions.length} suspended · ${ledger.settings.timeZone}`),
     renderKpiCard('Client Trust (IOLTA)', formatCents(totalTrust), 'Segregated · zero commingling'),
     '</div>',
+    renderEntityProfilePanel(ledger),
     renderTimelinePanel(ledger),
     renderWorkbenchPanel(ledger, asOfDate),
     renderIsolationPanel(ledger),

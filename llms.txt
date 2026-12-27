@@ -6,5 +6,7 @@
 - CLI binary: `stb` (`sovereign-time-billing`)
 - Practice commands: `retainer`, `evergreen`, `progress`, `analytics`, `trust statement`, `trust reconcile`
 - Client-file commands: `client files|years|rollover|archive|verify-archive`, `check-update --changelog`, `whats-new`
-- Contracts: `sovereign.module.v1`, `sovereign.time-billing.v1`, `sovereign.gl-sync.v1`, `sovereign.time-billing.client-archive.v1`
+- Entity profile: `profile import <path>`, `--entity-profile <path>` on `init` / `client add` / `ui`
+- UI launch: `ui --host 127.0.0.1 --port 4310 --open|--no-open`
+- Contracts: `sovereign.module.v1`, `sovereign.time-billing.v1`, `sovereign.gl-sync.v1`, `sovereign.time-billing.client-archive.v1`, `sovereign.entity-profile.v1`
 - License: MIT

@@ -1,4 +1,7 @@
 {
+  "security": {
+    "allowChildProcess": ["src/cli/ui-launch.ts"]
+  },
   "quality": {
     "coreModules": [
       "src/core/errors.ts",
@@ -20,7 +23,9 @@
       "src/client/rollover.ts",
       "src/client/archive.ts",
       "src/client/archive-verify.ts",
-      "src/client/migrate.ts"
+      "src/client/migrate.ts",
+      "src/client/archive-mask.ts",
+      "src/client/archive-verify.ts"
     ],
     "cliFiles": [
       "src/cli/bin.ts",
@@ -39,7 +44,9 @@
       "src/cli/cli-practice.ts",
       "src/cli/cli-client-files.ts",
       "src/cli/check-update-delta.ts",
-      "src/cli/cli-whats-new.ts"
+      "src/cli/cli-whats-new.ts",
+      "src/cli/cli-profile.ts",
+      "src/cli/ui-launch.ts"
     ]
   }
 }

@@ -16,8 +16,10 @@ import {
   type EngagementType,
 } from '../domain/index.ts';
 import { resolveModuleDataDir, TIME_BILLING_MANIFEST } from '../module-contract/index.ts';
+import { clientFieldsFromProfile, importFirmEntityProfile } from '../support/entity-profile-apply.ts';
 import { requireFlag, type ParsedCliArgs } from './args.ts';
 import { isClientFileSubcommand, runClientFileCommand } from './cli-client-files.ts';
+import { runProfileCommand } from './cli-profile.ts';
 
 type CoreHandler = (args: ParsedCliArgs, dataDir: string) => unknown;
 
@@ -34,14 +36,21 @@ const CORE_HANDLERS: ReadonlyMap<string, CoreHandler> = new Map([
 /** Execute core setup & tracking commands; returns output payload or null if unhandled. */
 export function runCoreCommand(cmd: string, args: ParsedCliArgs, baseDir: string): unknown {
   if (cmd === 'manifest') return TIME_BILLING_MANIFEST;
+  const profile = runProfileCommand(cmd, args, baseDir);
+  if (profile !== null) return profile;
   const handler = CORE_HANDLERS.get(cmd);
   if (handler === undefined) return null;
   return handler(args, resolveModuleDataDir(baseDir));
 }
 
-function handleInit(_args: ParsedCliArgs, dataDir: string): unknown {
+function handleInit(args: ParsedCliArgs, dataDir: string): unknown {
   const ledger = loadLedger(dataDir);
-  return { initialized: true, dataDir, ledgerPath: saveLedger(dataDir, ledger) };
+  const ledgerPath = saveLedger(dataDir, ledger);
+  const profilePath = args.flags.get('entity-profile');
+  const firm = profilePath !== undefined && profilePath.trim() !== ''
+    ? importFirmEntityProfile(dataDir, profilePath)
+    : null;
+  return { initialized: true, dataDir, ledgerPath, firm };
 }
 
 function handleClient(args: ParsedCliArgs, dataDir: string): unknown {
@@ -50,11 +59,12 @@ function handleClient(args: ParsedCliArgs, dataDir: string): unknown {
   const ledger = loadLedger(dataDir);
   if (sub === 'list') return ledger.clients;
   if (sub === 'add') {
+    const fields = clientFieldsFromProfile(args.flags);
     const rec = addClient(ledger, {
       id: requireFlag(args.flags, 'id'),
-      name: requireFlag(args.flags, 'name'),
-      email: args.flags.get('email') ?? '',
-      taxId: args.flags.get('tax-id') ?? '',
+      name: fields.name !== '' ? fields.name : requireFlag(args.flags, 'name'),
+      email: fields.email,
+      taxId: fields.taxId,
     });
     saveLedger(dataDir, ledger);
     return rec;
