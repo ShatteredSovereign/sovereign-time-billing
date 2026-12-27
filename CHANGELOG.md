@@ -28,6 +28,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 1-click scoped elevation requests (`requestAccessElevation`, approve with `session` | `24h` | `engagement` | `permanent`, or deny), with self-approval blocked and a full audit trail. Session grants end on `session-end` and are capped at 12 hours.
 
 ### Bug fixes
+- Package `engines.node` is `>=22.12.0` so Node 22 LTS installs no longer fail with `EBADENGINE`.
+- Client-binder archive masking and `verifyClientBillingArchive` recursively mask nested objects and arrays under sensitive keys, scrub spaced/dotted SSNs and 12-digit free-text account numbers, and treat IBAN plus state registration identifiers as sensitive.
+- Shared `entity-profile.json` follows the canonical `sovereign.entity-profile.v1` contract: `schemaVersion`, alias reads, underscore `entityType` enum, EIN normalization, string or structured addresses, state registrations, unknown-key preservation, and last-four masking (`**-***6789`, `****7766`).
 - Client-binder archive masking and `verifyClientBillingArchive` now treat bare `routing`/`account` keys, `acctNumber`, `aba`, `acct_no`/`account_no`, plural sensitive arrays, numeric identifier values, and SSN/EIN patterns embedded in free-text strings as sensitive (P1-4).
 - Repeat YoY rollover looks up the target file by `fileId` and `clientId`; a cross-client `fileId` collision fails closed with `STATE_CONFLICT` and never returns another client's file.
 - Client-file snapshots copy only rate cards whose `clientId` matches the target client, excluding other clients and untagged overrides. Firm default rates stay on `settings.firmDefaultRateCents`.
