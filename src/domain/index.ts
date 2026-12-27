@@ -172,7 +172,7 @@ export {
   type ArAgingRow,
   type ClientStatement,
 } from './ar-aging.ts';
-export { renderInvoiceHtml } from './invoice-html.ts';
+export { invoiceDisplayStatus, renderInvoiceHtml } from './invoice-html.ts';
 export {
   FIRM_TRUST_BUFFER_ID,
   engagementHasTrustAllocation,

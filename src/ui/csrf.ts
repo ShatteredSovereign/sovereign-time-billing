@@ -1,5 +1,7 @@
 /**
- * Same-origin and CSRF checks for local UI license activation.
+ * Same-origin and CSRF checks for local UI mutations.
+ * Chrome form POSTs with Referrer-Policy: no-referrer send Origin: null;
+ * Sec-Fetch-Site: same-origin and Referer are accepted alongside CSRF tokens.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
@@ -26,13 +28,28 @@ function originFromUrl(raw: string | undefined): string | undefined {
   }
 }
 
-/** True when Origin or Referer matches the bound loopback origin. Missing Origin is allowed for same-host GET. */
-export function isSameOriginRequest(req: IncomingMessage, expectedOrigin: string): boolean {
-  const origin = headerValue(req, 'origin');
-  if (origin !== undefined) return origin === expectedOrigin;
+function isOpaqueOrigin(origin: string | undefined): boolean {
+  return origin === undefined || origin.length === 0 || origin === 'null';
+}
+
+function fetchSiteSameOrigin(site: string | undefined): boolean | undefined {
+  if (site === undefined) return undefined;
+  return site === 'same-origin' || site === 'none';
+}
+
+function refererMatches(req: IncomingMessage, expectedOrigin: string): boolean {
   const referer = headerValue(req, 'referer');
   if (referer === undefined) return true;
   return originFromUrl(referer) === expectedOrigin;
+}
+
+/** True when Origin, Sec-Fetch-Site, or Referer matches the bound loopback origin. */
+export function isSameOriginRequest(req: IncomingMessage, expectedOrigin: string): boolean {
+  const origin = headerValue(req, 'origin');
+  if (!isOpaqueOrigin(origin)) return origin === expectedOrigin;
+  const siteOk = fetchSiteSameOrigin(headerValue(req, 'sec-fetch-site'));
+  if (siteOk !== undefined) return siteOk;
+  return refererMatches(req, expectedOrigin);
 }
 
 /** CSRF token from the dedicated header, or undefined when absent. */

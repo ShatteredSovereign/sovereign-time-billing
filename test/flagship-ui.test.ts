@@ -43,7 +43,7 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
       assert.ok(html.includes(needle), `missing ${needle}`);
     }
     assert.ok(html.includes(THEME_BOOT_SCRIPT));
-    assert.equal(html.split('<script>').length - 1, 4); // theme boot, client script, license activation, Support Info copy
+    assert.equal(html.split('<script>').length - 1, 5); // theme boot, client script, license activation, invoices, Support Info copy
   });
 
   it('showcases the timeline, owner WIP workbench, and staff isolation with workstation audit log', () => {

@@ -23,6 +23,7 @@ const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'entity-profile', label: 'Firm Entity Profile', keywords: 'legal name ein dba fiscal' },
   { id: 'timeline', label: 'Unified Timeline', keywords: 'interrupt carve-out timer passive suspended' },
   { id: 'workbench', label: 'Owner WIP Billing Workbench', keywords: 'prior year benchmark scope discount write-down realization' },
+  { id: 'invoices', label: 'Invoices', keywords: 'invoice preview print pdf wip generate inv' },
   { id: 'isolation', label: 'Staff Time & Pay Isolation', keywords: 'self-only seats roles elevation snooping' },
   { id: 'audit-log', label: 'Workstation Audit Log', keywords: 'hash chain workstation seat' },
   { id: 'review-queue', label: 'Owner Review Queue', keywords: 'integrity flags approve' },
