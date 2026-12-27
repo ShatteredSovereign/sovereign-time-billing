@@ -16,7 +16,7 @@ export const TIME_BILLING_MANIFEST: ModuleManifest = {
   moduleContractTag: TIME_BILLING_CONTRACT_TAG,
   id: 'time-billing',
   name: 'Time & Billing',
-  version: '0.1.0',
+  version: '0.2.0',
   description: 'CPA firm & solo-practice engagements, timers, WIP realization, batch invoicing, AR aging, and segregated IOLTA trust accounting.',
   required: false,
   defaultEnabled: true,

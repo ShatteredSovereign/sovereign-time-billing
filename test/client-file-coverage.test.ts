@@ -143,8 +143,8 @@ describe('client-file, archive, changelog, and CLI coverage edges', () => {
     try {
       const changelog = join(dir, 'CHANGELOG.md');
       const manifest = join(dir, 'manifest.json');
-      writeFileSync(changelog, '## [0.2.0]\n### Added\n- One\n### Fixed\n- Two\n### Tax law updates\n- Three\n');
-      writeFileSync(manifest, JSON.stringify({ version: '0.2.0', features: ['Feat'], bug_fixes: ['Fix'], tax_law_updates: ['Tax'] }));
+      writeFileSync(changelog, '## [0.9.0]\n### Added\n- One\n### Fixed\n- Two\n### Tax law updates\n- Three\n');
+      writeFileSync(manifest, JSON.stringify({ version: '0.9.0', features: ['Feat'], bug_fixes: ['Fix'], tax_law_updates: ['Tax'] }));
       const delta = computeLocalUpdateDelta(parseCliArgs(['--changelog', changelog]), '0.1.0');
       assert.match(formatChangelogDelta(delta), /Features: 1/);
       assert.throws(() => computeLocalUpdateDelta(parseCliArgs([]), '0.1.0'), /requires --changelog/);

@@ -13,7 +13,7 @@ import { BILLING_HELP, LICENSE_HELP, TOOL_RELEASE_DATE, buildAgeHintLine, render
 import { launchTimeBillingUi } from './ui-launch.ts';
 
 /** Data contract or operation for CLI_VERSION. */
-export const CLI_VERSION = '0.1.0';
+export const CLI_VERSION = '0.2.0';
 const PKG_NAME = 'sovereign-time-billing';
 
 /** Data contract for CliIo. */
