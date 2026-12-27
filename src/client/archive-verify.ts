@@ -2,7 +2,7 @@
  * Fail-closed verifier for sovereign.time-billing.client-archive.v1 binder archives.
  */
 import { fail } from '../core/errors.ts';
-import { containsRawTaxId, isSensitiveArchiveKey } from './archive-mask.ts';
+import { containsRawSsnOrEin, containsRawTaxId, isSensitiveArchiveKey } from './archive-mask.ts';
 import { sha256Canonical } from './canonical.ts';
 import { asRecord } from './copy.ts';
 import type { ClientArchiveArtifactDigest, ClientBillingArchiveVerification } from './types.ts';
@@ -17,7 +17,12 @@ function rawNumericId(value: number): boolean {
   return digits.length > 4;
 }
 
+function assertNoRawFreeText(value: unknown): void {
+  if (typeof value === 'string' && containsRawSsnOrEin(value)) fail('INVALID_INPUT', UNMASKED_MSG);
+}
+
 function assertMaskedSensitive(value: unknown, key: string | undefined): void {
+  assertNoRawFreeText(value);
   if (key === undefined || !isSensitiveArchiveKey(key)) return;
   if (typeof value === 'string' && containsRawTaxId(value)) fail('INVALID_INPUT', UNMASKED_MSG);
   if (typeof value === 'number' && rawNumericId(value)) fail('INVALID_INPUT', UNMASKED_MSG);
