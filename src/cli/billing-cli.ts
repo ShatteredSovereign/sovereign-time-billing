@@ -23,6 +23,7 @@ export const BILLING_HELP =
 export interface BillingCliOptions {
   readonly appSlug: string;
   readonly taxPackVersion: string;
+  readonly envPublicKey?: string;
 }
 
 /** Parsed CLI arguments subset used by routers that pre-parse flags. */
@@ -53,6 +54,7 @@ export function renderBillingCommand(argv: readonly string[], options: BillingCl
   const publicKey = readFlagFile(argv, '--public-key-file');
   const infoOptions: SupportInfoOptions = {
     taxPackVersion: options.taxPackVersion,
+    ...(options.envPublicKey === undefined ? {} : { envPublicKey: options.envPublicKey }),
     ...(licenseKey === undefined ? {} : { licenseKey }),
     ...(publicKey === undefined ? {} : { publicKey }),
   };
@@ -61,12 +63,20 @@ export function renderBillingCommand(argv: readonly string[], options: BillingCl
 }
 
 /** Renders billing output from a pre-parsed CLI argument object. */
-export function renderBillingFromParsed(args: ParsedBillingFlags, options: BillingCliOptions): string {
+export function renderBillingFromParsed(
+  args: ParsedBillingFlags,
+  options: BillingCliOptions,
+  env: Readonly<Record<string, string | undefined>> = {},
+): string {
   const argv: string[] = [];
   if (args.bools.has('json')) argv.push('--json');
   const lic = args.flags.get('license-file');
   if (lic !== undefined) argv.push('--license-file', lic);
   const pub = args.flags.get('public-key-file');
   if (pub !== undefined) argv.push('--public-key-file', pub);
-  return renderBillingCommand(argv, options);
+  const envPublicKey = env['SOVEREIGN_LICENSE_PUBLIC_KEY'];
+  return renderBillingCommand(argv, {
+    ...options,
+    ...(envPublicKey === undefined ? {} : { envPublicKey }),
+  });
 }

@@ -4,6 +4,8 @@
  */
 import { escapeHtml, renderSovereignEmblemSvg } from './brand.ts';
 
+export { LICENSE_CLIENT_SCRIPT, renderLicensePanelHtml, type DashboardLicenseView } from './license-panel.ts';
+
 /** localStorage key recording that the time-billing tutorial was finished or skipped. */
 export const TUTORIAL_STORAGE_KEY = 'sov-time-billing-tutorial';
 
@@ -17,6 +19,7 @@ interface JumpTarget {
 
 const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'overview', label: 'Overview KPIs', keywords: 'wip ar review trust iolta capture' },
+  { id: 'license-updates', label: 'License and Updates', keywords: 'sov1 activate offline seats updates' },
   { id: 'entity-profile', label: 'Firm Entity Profile', keywords: 'legal name ein dba fiscal' },
   { id: 'timeline', label: 'Unified Timeline', keywords: 'interrupt carve-out timer passive suspended' },
   { id: 'workbench', label: 'Owner WIP Billing Workbench', keywords: 'prior year benchmark scope discount write-down realization' },

@@ -48,6 +48,9 @@ const BASE_CSS = [
   '.pill-gold{border-color:var(--accent);color:var(--gold);}',
   '.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;}',
   '.hint{font-size:.8rem;color:var(--ink-muted);margin:8px 0 0;}',
+  '.err{color:var(--danger);}',
+  '#license-activate-form input[type="password"]{width:min(100%,520px);background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;}',
+  '#license-activate-form label{display:block;margin-top:10px;font-size:.82rem;color:var(--ink-2);}',
 ].join('\n');
 
 const OVERLAY_CSS = [

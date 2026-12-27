@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { resolveModuleDataDir } from '../module-contract/index.ts';
 import { importFirmEntityProfile } from '../support/entity-profile-apply.ts';
+import { resolveLicensePublicKey } from '../support/license-public-key.ts';
 import { assertLoopbackHost, assertLoopbackUiUrl, loopbackUiUrl, resolveUiBind } from '../ui/loopback-host.ts';
 import { startTimeBillingServer } from '../ui/server.ts';
 import type { ParsedCliArgs } from './args.ts';
@@ -66,7 +67,12 @@ export async function launchTimeBillingUi(args: ParsedCliArgs, hooks: UiLaunchHo
   const dataDir = resolveModuleDataDir(baseDir);
   maybeImportProfile(args, dataDir);
   const bind = resolveUiBind(args.flags.get('host'), args.flags.get('port'));
-  const started = await startTimeBillingServer({ dataDir, port: bind.port, host: bind.host });
+  const started = await startTimeBillingServer({
+    dataDir,
+    port: bind.port,
+    host: bind.host,
+    licensePublicKey: resolveLicensePublicKey(undefined, process.env['SOVEREIGN_LICENSE_PUBLIC_KEY']),
+  });
   activeServer = started.server;
   const url = loopbackUiUrl(bind.host, started.port);
   if (wantsOpen(args)) await openUi(url, hooks);

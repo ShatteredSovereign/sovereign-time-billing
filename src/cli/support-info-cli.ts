@@ -20,6 +20,7 @@ export const SUPPORT_INFO_HELP =
 /** App-specific inputs for the support-info command. */
 export interface SupportInfoCliOptions {
   readonly taxPackVersion: string;
+  readonly envPublicKey?: string;
 }
 
 function readFlagFile(argv: readonly string[], flag: string): string | undefined {
@@ -39,6 +40,7 @@ export function renderSupportInfoCommand(argv: readonly string[], options: Suppo
   const publicKey = readFlagFile(argv, '--public-key-file');
   const infoOptions: SupportInfoOptions = {
     taxPackVersion: options.taxPackVersion,
+    ...(options.envPublicKey === undefined ? {} : { envPublicKey: options.envPublicKey }),
     ...(licenseKey === undefined ? {} : { licenseKey }),
     ...(publicKey === undefined ? {} : { publicKey }),
   };
@@ -68,6 +70,14 @@ export function supportInfoArgsFromParsed(args: SupportInfoFlagSource): string[]
 }
 
 /** Renders support-info output from parsed CLI arguments. */
-export function renderSupportInfoFromParsed(args: SupportInfoFlagSource, taxPackVersion: string): string {
-  return renderSupportInfoCommand(supportInfoArgsFromParsed(args), { taxPackVersion });
+export function renderSupportInfoFromParsed(
+  args: SupportInfoFlagSource,
+  taxPackVersion: string,
+  env: Readonly<Record<string, string | undefined>> = {},
+): string {
+  const envPublicKey = env['SOVEREIGN_LICENSE_PUBLIC_KEY'];
+  return renderSupportInfoCommand(supportInfoArgsFromParsed(args), {
+    taxPackVersion,
+    ...(envPublicKey === undefined ? {} : { envPublicKey }),
+  });
 }

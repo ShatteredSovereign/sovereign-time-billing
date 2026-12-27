@@ -9,6 +9,7 @@
  * omit them are mapped from `expiresAt` (null means a perpetual snapshot).
  */
 import { createPublicKey, verify, type KeyObject } from 'node:crypto';
+import { rawEd25519PublicKeyToSpki } from './license-public-key.ts';
 import { toEntitlement, type LicenseEntitlement } from './license-payload.ts';
 
 export { isIsoDate } from './license-dates.ts';
@@ -37,8 +38,7 @@ function publicKeyFromText(text: string): KeyObject {
   if (text.includes('-----BEGIN')) return createPublicKey(text);
   const bytes = Buffer.from(text, 'base64');
   if (bytes.length === RAW_PUBLIC_KEY_BYTES) {
-    const jwk = { kty: 'OKP', crv: 'Ed25519', x: bytes.toString('base64url') };
-    return createPublicKey({ key: jwk, format: 'jwk' });
+    return createPublicKey({ key: rawEd25519PublicKeyToSpki(bytes), format: 'der', type: 'spki' });
   }
   return createPublicKey({ key: bytes, format: 'der', type: 'spki' });
 }

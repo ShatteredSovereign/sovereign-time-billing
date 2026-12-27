@@ -46,7 +46,8 @@
       "src/cli/check-update-delta.ts",
       "src/cli/cli-whats-new.ts",
       "src/cli/cli-profile.ts",
-      "src/cli/ui-launch.ts"
+      "src/cli/ui-launch.ts",
+      "src/cli/license-command.ts"
     ]
   }
 }

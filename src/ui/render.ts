@@ -18,12 +18,29 @@ import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { renderIsolationPanel, renderAuditIndicator } from './isolation-panel.ts';
 import { renderTimelinePanel, renderWorkbenchPanel } from './panels.ts';
 import { renderEntityProfilePanel } from './entity-profile-panel.ts';
-import { TUTORIAL_STORAGE_KEY, injectBillingPanel, renderOverlays, renderTopbar, withSupportInfoPanel } from './shell-chrome.ts';
+import { LICENSE_CLIENT_SCRIPT, TUTORIAL_STORAGE_KEY, injectBillingPanel, renderLicensePanelHtml, renderOverlays, renderTopbar, withSupportInfoPanel, type DashboardLicenseView } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
 function renderKpiCard(label: string, value: string, sub: string, accent = false): string {
   const cls = accent ? 'card kpi-gold' : 'card';
   return `<div class="${cls}"><div class="kpi-label">${escapeHtml(label)}</div><div class="kpi-val">${escapeHtml(value)}</div><div class="kpi-sub">${escapeHtml(sub)}</div></div>`;
+}
+
+function renderOverviewCards(ledger: TimeBillingLedger, asOfDate: string): string {
+  const totalWip = sumCents(ledger.engagements.map((e) => getEngagementWip(ledger, e.id).netUnbilledWipCents));
+  const totalAr = sumCents(computeArAging(ledger, asOfDate).map((a) => a.totalOpenCents));
+  const totalTrust = getTotalTrustLiabilityCents(ledger);
+  const preset = getBusinessPreset(ledger.settings.preset);
+  const queue = buildReviewQueueSummary(ledger);
+  return [
+    '<div class="grid" id="overview">',
+    renderKpiCard('Unbilled WIP', formatCents(totalWip), `${ledger.engagements.length} ${preset.containerLabel.toLowerCase()}s`, true),
+    renderKpiCard('Open AR', formatCents(totalAr), `${ledger.invoices.length} invoices`),
+    renderKpiCard('Review Queue', String(queue.items.length), `${queue.flaggedCount} flagged · ${queue.pendingIdlePrompts.length} idle prompts`),
+    renderKpiCard('Active Capture', `${ledger.activeTimers.length}T / ${ledger.passiveSessions.length}P`, `${ledger.interruptedSessions.length} suspended · ${ledger.settings.timeZone}`),
+    renderKpiCard('Client Trust (IOLTA)', formatCents(totalTrust), 'Segregated · zero commingling'),
+    '</div>',
+  ].join('');
 }
 
 function renderStaffRows(ledger: TimeBillingLedger): string {
@@ -78,27 +95,25 @@ function renderTrustRows(ledger: TimeBillingLedger): string {
 }
 
 /** Render the standalone Sovereign Time & Billing Flagship local web dashboard HTML. */
-export function renderDashboardHtml(ledger: TimeBillingLedger, asOfDate: string, companyName = 'Standalone Practice'): string {
-  const totalWip = sumCents(ledger.engagements.map((e) => getEngagementWip(ledger, e.id).netUnbilledWipCents));
-  const totalAr = sumCents(computeArAging(ledger, asOfDate).map((a) => a.totalOpenCents));
-  const totalTrust = getTotalTrustLiabilityCents(ledger);
+export function renderDashboardHtml(
+  ledger: TimeBillingLedger,
+  asOfDate: string,
+  companyName = 'Standalone Practice',
+  licenseView?: DashboardLicenseView,
+): string {
   const preset = getBusinessPreset(ledger.settings.preset);
-  const queue = buildReviewQueueSummary(ledger);
   const badge = `${companyName} · ${preset.displayName} · ${TIME_BILLING_MANIFEST.moduleContractTag}`;
   const html = [
     '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"/>',
     '<meta name="viewport" content="width=device-width, initial-scale=1"/>',
+    '<link rel="icon" href="data:,"/>',
+    `<meta name="csrf-token" content="${escapeHtml(licenseView?.csrf ?? '')}"/>`,
     `<script>${THEME_BOOT_SCRIPT}</script>`,
     `<title>Sovereign Time &amp; Billing — ${escapeHtml(companyName)}</title><style>${renderStylesheet()}</style></head><body>`,
     renderTopbar(badge, renderAuditIndicator(ledger)),
     '<main>',
-    '<div class="grid" id="overview">',
-    renderKpiCard('Unbilled WIP', formatCents(totalWip), `${ledger.engagements.length} ${preset.containerLabel.toLowerCase()}s`, true),
-    renderKpiCard('Open AR', formatCents(totalAr), `${ledger.invoices.length} invoices`),
-    renderKpiCard('Review Queue', String(queue.items.length), `${queue.flaggedCount} flagged · ${queue.pendingIdlePrompts.length} idle prompts`),
-    renderKpiCard('Active Capture', `${ledger.activeTimers.length}T / ${ledger.passiveSessions.length}P`, `${ledger.interruptedSessions.length} suspended · ${ledger.settings.timeZone}`),
-    renderKpiCard('Client Trust (IOLTA)', formatCents(totalTrust), 'Segregated · zero commingling'),
-    '</div>',
+    renderOverviewCards(ledger, asOfDate),
+    renderLicensePanelHtml(licenseView),
     renderEntityProfilePanel(ledger),
     renderTimelinePanel(ledger),
     renderWorkbenchPanel(ledger, asOfDate),
@@ -110,7 +125,8 @@ export function renderDashboardHtml(ledger: TimeBillingLedger, asOfDate: string,
     `<section class="panel" id="trust"><h2>Segregated Client Trust / IOLTA Subledgers</h2><div class="table-wrap"><table><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Transactions</th><th class="num">Trust Balance</th></tr></thead><tbody>${renderTrustRows(ledger)}</tbody></table></div></section>`,
     '</main>',
     renderOverlays(),
-    `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script></body></html>`,
+    `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script>`,
+    `<script>${LICENSE_CLIENT_SCRIPT}</script></body></html>`,
   ].join('');
   return injectBillingPanel(withSupportInfoPanel(html, 'n/a'), 'time-billing');
 }

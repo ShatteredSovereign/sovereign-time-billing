@@ -43,7 +43,7 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
       assert.ok(html.includes(needle), `missing ${needle}`);
     }
     assert.ok(html.includes(THEME_BOOT_SCRIPT));
-    assert.equal(html.split('<script>').length - 1, 3); // includes the Support Info copy handler
+    assert.equal(html.split('<script>').length - 1, 4); // theme boot, client script, license activation, Support Info copy
   });
 
   it('showcases the timeline, owner WIP workbench, and staff isolation with workstation audit log', () => {
@@ -55,6 +55,7 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
     assert.ok(html.includes('Commercial Client Discounts') && html.includes('WIP Write-Ups / Write-Downs'));
     assert.ok(html.includes('No access seats registered yet'));
     assert.ok(html.includes('Audit chain VERIFIED'));
+    assert.ok(html.includes('License &amp; Updates') && html.includes('Activate Offline'));
   });
 
   it('renders empty-state rows and enforced isolation with anomaly flags', () => {
