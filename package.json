@@ -1,6 +1,6 @@
 {
   "name": "sovereign-time-billing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Standalone local-first CPA firm & solo-practice Time, WIP, Billing, Retainer/Trust (IOLTA), and AR engine with sovereign.module.v1 bolt-in for sovereign-accounting.",
   "license": "MIT",
   "author": "Tyler Tolbert",

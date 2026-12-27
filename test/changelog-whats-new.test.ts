@@ -91,7 +91,7 @@ describe('check-update multi-version delta and What\'s New state', () => {
     const dir = mkdtempSync(join(tmpdir(), 'stb-delta-'));
     try {
       const changelogPath = join(dir, 'CHANGELOG.md');
-      writeFileSync(changelogPath, CHANGELOG);
+      writeFileSync(changelogPath, ['## [0.3.0] - 2026-12-27', '', '### Features', '- SHA-256 client-binder archive', '', ...CHANGELOG.split('\n')].join('\n'));
       let stdout = '';
       let fetched = false;
       const io: CliIo = {
@@ -104,11 +104,11 @@ describe('check-update multi-version delta and What\'s New state', () => {
           return Promise.reject(new Error('network should not run'));
         },
       };
-      const code = await runCli(['check-update', '--changelog', changelogPath, '--to', '0.2.0', '--json'], io);
+      const code = await runCli(['check-update', '--changelog', changelogPath, '--to', '0.3.0', '--json'], io);
       assert.equal(code, 0);
       assert.equal(fetched, false);
       const delta = JSON.parse(stdout) as { features: string[]; currentVersion: string };
-      assert.equal(delta.currentVersion, '0.1.0');
+      assert.equal(delta.currentVersion, '0.2.0');
       assert.deepEqual(delta.features, ['SHA-256 client-binder archive']);
     } finally {
       rmSync(dir, { recursive: true, force: true });

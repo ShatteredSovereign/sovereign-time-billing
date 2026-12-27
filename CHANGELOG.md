@@ -65,6 +65,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Seat identity on the local HTTP API is the `x-stb-seat-id` header resolved against the registry. It prevents role spoofing but is not a cryptographic login; the server stays bound to 127.0.0.1.
 - Before any seat is registered, legacy unscoped commands and dashboard routes keep their previous single-operator behavior.
 
+## [0.2.0] - 2026-12-27
+
+- Clean Alpha release. Includes invoices list, preview, and WIP generate wired into the local UI and the Wave 1-3 fresh-buyer fixes.
+
 ## [0.1.0] - 2026-12-25
 
 ### Features

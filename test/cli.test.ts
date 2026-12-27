@@ -97,13 +97,13 @@ describe('CLI commands, zero-telemetry update hint, manual check-update, and Sta
     // Manual check-update mocked responses
     assert.equal(compareSemverCore('0.1.0', '0.2.0') > 0, true);
     const mockFetch = (status: number, body: string): FetchLike => () => Promise.resolve({ ok: status >= 200 && status < 300, status, text: () => Promise.resolve(body) });
-    assert.equal((await checkNpmUpdate('sovereign-time-billing', '0.1.0', mockFetch(200, '{"version":"0.2.0"}'))).status, 'update-available');
+    assert.equal((await checkNpmUpdate('sovereign-time-billing', '0.1.0', mockFetch(200, '{"version":"0.9.0"}'))).status, 'update-available');
     assert.equal((await checkNpmUpdate('sovereign-time-billing', '0.1.0', mockFetch(200, '{"version":"0.1.0"}'))).status, 'up-to-date');
     assert.equal((await checkNpmUpdate('sovereign-time-billing', '0.1.0', mockFetch(404, '{}'))).status, 'unpublished');
     assert.equal((await checkNpmUpdate('sovereign-time-billing', '0.1.0', mockFetch(500, '{}'))).status, 'error');
     assert.equal((await checkNpmUpdate('sovereign-time-billing', '0.1.0', () => Promise.reject(new Error('offline')))).status, 'error');
 
-    const cap = makeIo({ fetchImpl: mockFetch(200, '{"version":"0.2.0"}') });
+    const cap = makeIo({ fetchImpl: mockFetch(200, '{"version":"0.9.0"}') });
     assert.equal(await runCli(['check-update', '--json'], cap.io), 0);
     assert.equal(JSON.parse(cap.out()).status, 'update-available');
   });
