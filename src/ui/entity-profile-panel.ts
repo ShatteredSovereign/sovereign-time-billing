@@ -12,6 +12,7 @@ function addressLine(profile: NonNullable<ReturnType<typeof maskedFirmProfile>>)
     profile.address.city,
     profile.address.state,
     profile.address.postalCode,
+    profile.address.country,
   ].filter((part) => part !== '');
   return parts.join(', ');
 }
@@ -37,6 +38,7 @@ export function renderEntityProfilePanel(ledger: TimeBillingLedger): string {
     row('Address', addressLine(profile)),
     row('Phone', profile.phone),
     row('Email', profile.email),
+    row('State registrations', profile.stateRegistrations.map((item) => `${item.state} ${item.accountType} ${item.accountNumber}`).join('; ')),
   ].join('');
   return `<section class="panel" id="entity-profile"><h2>Firm Entity Profile</h2><div class="table-wrap"><table><tbody>${body}</tbody></table></div></section>`;
 }

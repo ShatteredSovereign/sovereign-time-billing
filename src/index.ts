@@ -63,8 +63,9 @@ export {
 } from './ui/index.ts';
 export {
   ENTITY_PROFILE_FILENAME, ENTITY_PROFILE_MAX_BYTES, ENTITY_PROFILE_SCHEMA, entityProfileDisplayName,
-  maskEinTin, maskEntityProfile, parseEntityProfile, readEntityProfileFile, redactEinTinText,
-  type EntityProfile, type EntityProfileAddress, type MaskedEntityProfile,
+  maskAccountLast4, maskEinTin, maskEntityProfile, parseEntityProfile, readEntityProfileFile,
+  redactEinTinText, writeEntityProfileFile,
+  type EntityProfile, type EntityProfileAddress, type EntityProfileRegistration, type MaskedEntityProfile,
 } from './support/entity-profile.ts';
 export {
   activeGrants, appendAttributedAuditEvent, approveAccessElevation, assignEngagementReviewer, denyAccessElevation,

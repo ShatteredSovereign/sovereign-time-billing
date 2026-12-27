@@ -17,6 +17,7 @@ import {
 } from '../domain/index.ts';
 import { resolveModuleDataDir, TIME_BILLING_MANIFEST } from '../module-contract/index.ts';
 import { clientFieldsFromProfile, importFirmEntityProfile } from '../support/entity-profile-apply.ts';
+import { maskEinTin } from '../support/ein-mask.ts';
 import { requireFlag, type ParsedCliArgs } from './args.ts';
 import { isClientFileSubcommand, runClientFileCommand } from './cli-client-files.ts';
 import { runProfileCommand } from './cli-profile.ts';
@@ -67,7 +68,7 @@ function handleClient(args: ParsedCliArgs, dataDir: string): unknown {
       taxId: fields.taxId,
     });
     saveLedger(dataDir, ledger);
-    return rec;
+    return { ...rec, taxId: rec.taxId === '' ? '' : maskEinTin(rec.taxId) };
   }
   fail('INVALID_INPUT', 'Usage: stb client <add|list|files|years|rollover|archive|verify-archive>');
 }

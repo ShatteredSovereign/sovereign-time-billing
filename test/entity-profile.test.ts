@@ -53,7 +53,7 @@ describe('shared entity-profile.json reader and importer', () => {
     assert.equal(parsed.address.city, 'Lafayette');
     assert.equal(maskEinTin(parsed.ein), '**-***6789');
     assert.equal(redactEinTinText('bad ein 12-3456789'), 'bad ein **-***6789');
-    assert.equal(parseEntityProfile(sampleProfile({ schema: undefined, schemaVersion: ENTITY_PROFILE_SCHEMA })).schema, ENTITY_PROFILE_SCHEMA);
+    assert.equal(parseEntityProfile(sampleProfile({ schema: undefined, schemaVersion: ENTITY_PROFILE_SCHEMA })).schemaVersion, ENTITY_PROFILE_SCHEMA);
   });
 
   it('fails closed on unknown schema, invalid JSON, pollution, symlink, directory, and oversized files', () => {
@@ -62,7 +62,8 @@ describe('shared entity-profile.json reader and importer', () => {
       assert.throws(() => parseEntityProfile({ schema: 'other', legalName: 'X' }), TimeBillingError);
       assert.throws(() => parseEntityProfile(['nope']), TimeBillingError);
       assert.throws(() => parseEntityProfile({ schema: ENTITY_PROFILE_SCHEMA }), /legalName/);
-      assert.throws(() => parseEntityProfile(sampleProfile({ ein: '12-3456789', accountingMethod: 'hybrid' })), TimeBillingError);
+      assert.equal(parseEntityProfile(sampleProfile({ accountingMethod: 'hybrid' })).accountingMethod, 'hybrid');
+      assert.throws(() => parseEntityProfile(sampleProfile({ accountingMethod: 'other' })), TimeBillingError);
       assert.throws(() => parseEntityProfile(sampleProfile({ schema: ENTITY_PROFILE_SCHEMA, schemaVersion: 'other' })), TimeBillingError);
 
       const badJson = join(dir, 'bad.json');
@@ -128,7 +129,7 @@ describe('shared entity-profile.json reader and importer', () => {
       const client = JSON.parse(added.out) as { name: string; email: string; taxId: string };
       assert.equal(client.name, 'Bayou Tools');
       assert.equal(client.email, 'books@example.test');
-      assert.equal(client.taxId, '12-3456789');
+      assert.equal(client.taxId, '**-***6789');
 
       const dataDir = resolveModuleDataDir(dir);
       assert.equal(loadLedger(dataDir).firmProfile?.legalName, 'Bayou Tools LLC');
