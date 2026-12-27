@@ -45,13 +45,17 @@ npx stb trust deposit --client acme --date 2026-03-01 --amount 1000.00 --ref WIR
 npx stb invoice create --engagement e1 --date 2026-03-15 --due 2026-04-14 --data-dir ./my-firm-data
 npx stb gl-export --csv --data-dir ./my-firm-data
 
+# Activate a purchased SOV1 license offline (no extra flags required)
+npx stb license activate 'SOV1.<payload>.<signature>' --data-dir ./my-firm-data
+npx stb license status --data-dir ./my-firm-data
+
 # Launch the standalone local Web UI on 127.0.0.1
 npx stb ui --host 127.0.0.1 --port 4310 --no-open --data-dir ./my-firm-data
 ```
 
 ## Flagship Web UI
 
-`stb ui` serves a loopback-only (`127.0.0.1`) Flagship dashboard: Dark Obsidian by default with a Crisp Paper-Light toggle (remembered in `localStorage`), `tabular-nums`, the 4-pointed Sovereign Crown emblem, `Ctrl+K` quick jump, and a persistent **Replay Tutorial** button that reruns the interactive onboarding tour. Panels showcase the unified Timeline with 1-click Interrupt / Carve-Out, the Owner WIP Billing Workbench (prior-year + annual % bump, scope tags, commercial discounts vs WIP write-downs), and strict self-only Staff Time/Pay Isolation with the workstation-attributed audit log indicator. The panels are read-only; once access seats are registered the dashboard stays restricted to privileged seats.
+`stb ui` serves a loopback-only (`127.0.0.1`) Flagship dashboard: Dark Obsidian by default with a Crisp Paper-Light toggle (remembered in `localStorage`), `tabular-nums`, the 4-pointed Sovereign Crown emblem, `Ctrl+K` quick jump, and a persistent **Replay Tutorial** button that reruns the interactive onboarding tour. Panels showcase the unified Timeline with 1-click Interrupt / Carve-Out, the Owner WIP Billing Workbench (prior-year + annual % bump, scope tags, commercial discounts vs WIP write-downs), and strict self-only Staff Time/Pay Isolation with the workstation-attributed audit log indicator. A **License & Updates** panel activates a `SOV1` key offline against the embedded Infinite Systems LLC public key, with CSRF protection and no background phone-home. The panels are read-only except for that local license form; once access seats are registered the dashboard stays restricted to privileged seats.
 
 ## Bolt-In Contract (`sovereign.module.v1`)
 

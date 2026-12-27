@@ -9,6 +9,7 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveBuildSha } from './build-sha.ts';
+import { resolveLicensePublicKey } from './license-public-key.ts';
 import { verifyLicenseEntitlement } from './licensing.ts';
 import type { EntitlementTier, LicenseType } from './licensing.ts';
 import type { LicenseEntitlement } from './license-payload.ts';
@@ -35,6 +36,8 @@ export interface SupportInfoOptions {
   readonly licenseKey?: string;
   /** Ed25519 public key that verifies `licenseKey`. */
   readonly publicKey?: string;
+  /** Environment override for the embedded production public key. */
+  readonly envPublicKey?: string;
   /** Short build SHA override (tests, packaged builds). */
   readonly buildSha?: string;
   /** Directory to start the package.json lookup from; defaults to this module's directory. */
@@ -63,8 +66,11 @@ function nonEmpty(value: string | undefined): value is string {
 
 function resolveEntitlement(options: SupportInfoOptions): LicenseEntitlement | null {
   const key = options.licenseKey;
-  const publicKey = options.publicKey;
-  if (!nonEmpty(key) || !nonEmpty(publicKey)) return null;
+  if (!nonEmpty(key)) return null;
+  const publicKey = nonEmpty(options.publicKey)
+    ? options.publicKey
+    : resolveLicensePublicKey(undefined, options.envPublicKey);
+  if (publicKey === null) return null;
   const result = verifyLicenseEntitlement(key, publicKey);
   return result.ok ? result.entitlement : null;
 }

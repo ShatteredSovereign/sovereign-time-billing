@@ -9,7 +9,7 @@ import { ISSUES_URL, STAR_LINKS_FEEDBACK, STAR_LINKS_HELP, showStarLinks, type T
 import { runCoreCommand } from './commands.ts';
 import { runBillingCommand } from './commands-billing.ts';
 import { enforceLegacyCliScope, runAccessCommand, runHybridCommand, runPracticeCommand } from './cli-hybrid.ts';
-import { BILLING_HELP, TOOL_RELEASE_DATE, buildAgeHintLine, renderBillingFromParsed, renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './update-notice.ts';
+import { BILLING_HELP, LICENSE_HELP, TOOL_RELEASE_DATE, buildAgeHintLine, renderBillingFromParsed, renderSupportInfoFromParsed, runLicenseCommand, SUPPORT_INFO_HELP } from './update-notice.ts';
 import { launchTimeBillingUi } from './ui-launch.ts';
 
 /** Data contract or operation for CLI_VERSION. */
@@ -25,6 +25,7 @@ export interface CliIo {
   readonly now?: Date;
   readonly fetchImpl?: FetchLike;
   readonly openUrl?: (url: string) => void | Promise<void>;
+  readonly readStdin?: () => Promise<string>;
 }
 
 const HELP_TEXT = [
@@ -61,6 +62,7 @@ const HELP_TEXT = [
   '  gl-export [--csv]          Export balanced double-entry GL journal entries',
   '  access <seat-add|assign|time|staff|metrics|wip|realization|request|approve|deny|requests|anomalies>  Staff isolation (--seat <id>)',
   '  ui [--host 127.0.0.1] [--port 4310] [--open|--no-open] [--entity-profile <path>]  Loopback-only Web UI',
+  LICENSE_HELP,
   '  check-update [--changelog <path>|--manifest <path>]  Manual npm check or offline changelog delta',
   '  whats-new [--dismiss]      Dismissible first-launch What\'s New (non-vault state)',
   '  feedback                   Show GitHub feedback & issue tracker link',
@@ -103,12 +105,12 @@ const META_HANDLERS: ReadonlyMap<string, MetaHandler> = new Map([
     return Promise.resolve(0);
   }],
   ['support-info', (args, io) => {
-    io.stdout(`${renderSupportInfoFromParsed(args, 'n/a')}
+    io.stdout(`${renderSupportInfoFromParsed(args, 'n/a', io.facts.env)}
 `);
     return Promise.resolve(0);
   }],
   ['billing', (args, io) => {
-    io.stdout(`${renderBillingFromParsed(args, { appSlug: 'time-billing', taxPackVersion: 'n/a' })}\n`);
+    io.stdout(`${renderBillingFromParsed(args, { appSlug: 'time-billing', taxPackVersion: 'n/a' }, io.facts.env)}\n`);
     return Promise.resolve(0);
   }],
   ['feedback', (_args, io) => {
@@ -122,6 +124,11 @@ const META_HANDLERS: ReadonlyMap<string, MetaHandler> = new Map([
     io.stdout(`${await launchTimeBillingUi(args, hooks)}\n`);
     return 0;
   }],
+  ['license', (args, io) => runLicenseCommand(args, {
+    stdout: io.stdout,
+    env: io.facts.env,
+    ...(io.readStdin === undefined ? {} : { readStdin: io.readStdin }),
+  })],
 ]);
 
 function resolveMetaKey(cmd: string | undefined, args: ParsedCliArgs): string | null {

@@ -66,3 +66,4 @@ export function buildAgeHintLine(input: BuildAgeHintInput): string | null {
 
 export { renderSupportInfoFromParsed, SUPPORT_INFO_HELP } from './support-info-cli.ts';
 export { BILLING_HELP, renderBillingFromParsed } from './billing-cli.ts';
+export { LICENSE_HELP, runLicenseCommand } from './license-command.ts';

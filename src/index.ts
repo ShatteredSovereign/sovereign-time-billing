@@ -103,6 +103,19 @@ export {
   computeChangelogDelta, computeManifestDelta, parseChangelog,
   type ChangelogDelta, type ChangelogVersionDelta,
 } from './support/changelog-delta.ts';
+export {
+  EMBEDDED_LICENSE_PUBLIC_KEY, embeddedLicensePublicKeyBytes, embeddedLicensePublicKeySha256,
+  rawEd25519PublicKeyToSpki, resolveLicensePublicKey,
+} from './support/license-public-key.ts';
+export {
+  issuedAtIsoDate, readVerifiedLicenseMeta, skuCoversTimeBilling, timeBillingGateFailure, updateWindowThrough,
+  type ProductGateFailure, type VerifiedLicenseMeta,
+} from './support/product-entitlement.ts';
+export {
+  activateLicenseKey, deactivateLicenseKey, getActiveLicenseStatus, licenseKeyFingerprint,
+  LICENSE_PERPETUAL_NOTICE, type ActiveLicenseStatus,
+} from './support/license-store.ts';
+export { loadLicensePublicKey, verifyLicenseEntitlement } from './support/licensing.ts';
 export { parseChangelog as parseKeepAChangelog } from './support/changelog-parse.ts';
 export {
   dismissWhatsNew, loadWhatsNewState, markWhatsNewSeen, saveWhatsNewState, shouldShowWhatsNew,

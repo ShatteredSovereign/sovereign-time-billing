@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Features
+- Embedded Infinite Systems LLC production Ed25519 license verification key, zero-config offline `stb license status|activate|deactivate`, PII-free `license-activation.json` persistence, and a loopback License & Updates panel with CSRF-protected `GET/POST/DELETE /api/license`. `--public-key-file` and `SOVEREIGN_LICENSE_PUBLIC_KEY` still override the embedded key for tests and air-gapped custom keys.
 - Shared `entity-profile.json` (`sovereign.entity-profile.v1`) fail-closed reader/importer for `legalName`, `dbaName`, `ein`, `entityType`, `fiscalYearEnd`, `accountingMethod`, `address`, `phone`, and `email`. CLI: `stb profile import <path>`, `stb init --entity-profile <path>`, and `stb client add --entity-profile <path>`. The local UI loads firm metadata from the imported profile and masks EIN/TIN to `**-***XXXX`.
 - Loopback UI launcher hardening: `stb ui --host 127.0.0.1 --port --open/--no-open` binds loopback-only and opens a browser with detached `spawn` (`shell: false`) on Ubuntu, macOS, and Windows.
 

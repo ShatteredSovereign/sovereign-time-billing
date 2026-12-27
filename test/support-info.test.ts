@@ -20,7 +20,7 @@ import {
   readLicenseKeyFile,
 } from '../src/support/support-info.ts';
 import { injectSupportInfoPanel, renderSupportInfoPanel } from '../src/ui/support-info-panel.ts';
-import { isSupportInfoRequest, renderSupportInfoCommand } from '../src/cli/support-info-cli.ts';
+import { isSupportInfoRequest, renderSupportInfoCommand, renderSupportInfoFromParsed } from '../src/cli/support-info-cli.ts';
 
 const pair = generateKeyPairSync('ed25519');
 const PUBLIC_RAW = String(pair.publicKey.export({ format: 'jwk' }).x);
@@ -415,6 +415,19 @@ describe('support info: CLI and UI', () => {
     assert.match(dangling, /licenseType: community/);
     const missing = renderSupportInfoCommand(['--license-file', join(dir, 'nope'), '--public-key-file', pub], { taxPackVersion: 'n/a' });
     assert.match(missing, /licenseType: community/);
+    const fromParsed = renderSupportInfoFromParsed(
+      { flags: new Map([['license-file', f], ['public-key-file', pub]]), bools: new Set(['json']) },
+      'n/a',
+    );
+    assert.equal((JSON.parse(fromParsed) as { entitlementTier: string }).entitlementTier, 'core');
+    const fromEnv = renderSupportInfoFromParsed(
+      { flags: new Map([['license-file', f]]), bools: new Set(['json']) },
+      'n/a',
+      { SOVEREIGN_LICENSE_PUBLIC_KEY: PUBLIC_RAW },
+    );
+    assert.equal((JSON.parse(fromEnv) as { entitlementTier: string }).entitlementTier, 'core');
+    const envOnly = renderSupportInfoCommand([], { taxPackVersion: 'n/a', envPublicKey: PUBLIC_RAW });
+    assert.match(envOnly, /licenseType: community/);
   });
 
   it('UI panel has Copy button and mailto link, escapes content, and injects before </body>', () => {

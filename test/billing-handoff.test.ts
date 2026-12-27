@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -169,6 +169,12 @@ describe('billing-cli: strictly offline CLI command', () => {
         { appSlug: 'time-billing', taxPackVersion: 'n/a' },
       );
       assert.ok(fromParsedPlain.includes('--- Sovereign License & Billing'));
+      const fromEnv = renderBillingFromParsed(
+        { flags: new Map([['license-file', licPath]]), bools: new Set(['json']) },
+        { appSlug: 'time-billing', taxPackVersion: 'n/a' },
+        { SOVEREIGN_LICENSE_PUBLIC_KEY: readFileSync(pubPath, 'utf8') },
+      );
+      assert.equal((JSON.parse(fromEnv) as { licenseType: string }).licenseType, 'subscription');
     } finally {
       globalThis.fetch = origFetch;
       rmSync(dir, { recursive: true, force: true });
