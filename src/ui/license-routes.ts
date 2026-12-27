@@ -35,6 +35,7 @@ function sendJson(res: ServerResponse, status: number, payload: unknown): void {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Cache-Control': 'no-store',
+    'Referrer-Policy': 'same-origin',
   });
   res.end(JSON.stringify(payload));
 }

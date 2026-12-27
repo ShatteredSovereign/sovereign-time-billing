@@ -51,6 +51,21 @@ const BASE_CSS = [
   '.err{color:var(--danger);}',
   '#license-activate-form input[type="password"]{width:min(100%,520px);background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;}',
   '#license-activate-form label{display:block;margin-top:10px;font-size:.82rem;color:var(--ink-2);}',
+  '#invoice-generate-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px;}',
+  '#invoice-generate-form label{display:block;font-size:.82rem;color:var(--ink-2);}',
+  '#invoice-generate-form select,#invoice-generate-form input[type="date"]{width:100%;background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:inherit;font-size:.82rem;}',
+  '#invoice-generate-form .actions{grid-column:1/-1;}',
+  '.invoice-row{cursor:pointer;}',
+  '.invoice-row:hover,.invoice-row:focus{background:var(--bg-subtle);}',
+  '.invoice-preview{background:#fff;color:#121118;border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:10px;}',
+  '.invoice-preview table{width:100%;border-collapse:collapse;}',
+  '.invoice-preview th,.invoice-preview td{border-bottom:1px solid #e5e1ec;padding:8px;text-align:left;color:#121118;}',
+  '.invoice-preview th{background:#f3f0f7;color:#342056;}',
+  '.invoice-preview .num{text-align:right;}',
+  '.invoice-preview .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #342056;padding-bottom:12px;margin-bottom:12px;}',
+  '.invoice-preview .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#342056;}',
+  '.invoice-preview .totals{margin-top:12px;text-align:right;}',
+  '@media print{body *{visibility:hidden;}#invoice-preview,#invoice-preview *{visibility:visible;}#invoice-preview{position:absolute;left:0;top:0;width:100%;border:none;}}',
 ].join('\n');
 
 const OVERLAY_CSS = [

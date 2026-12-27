@@ -12,6 +12,8 @@ import {
 } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
 
+export { INVOICE_CLIENT_SCRIPT, renderInvoicesPanel } from './invoice-panel.ts';
+
 const MAX_TIMELINE_ROWS = 25;
 const MAX_WORKBENCH_ROWS = 25;
 const SECONDS_PER_MINUTE = 60;

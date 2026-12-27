@@ -320,6 +320,9 @@ describe('license CSRF helpers', () => {
     assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), false);
     delete req.headers.referer;
     assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), true);
+    req.headers.origin = 'null';
+    req.headers['sec-fetch-site'] = 'same-origin';
+    assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), true);
     req.headers['x-csrf-token'] = token;
     assert.equal(csrfFromRequest(req), token);
   });

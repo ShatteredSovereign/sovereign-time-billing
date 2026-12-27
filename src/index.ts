@@ -30,7 +30,7 @@ export {
   getEngagementWip, getTotalTrustLiabilityCents, interruptActiveWork, isActiveTimelineEntry, issueCreditMemo,
   listBusinessPresets, loadLedger, proposeWipAdjustment, reactivateBillingCode, reallocateTimeEntry,
   recordActivityHeartbeat, recordPayment, recordTimeAdjustment, recordTrustDeposit, recordTrustDisbursement,
-  recoverCrashedSessions, renderInvoiceHtml, resolveBillingRateCents, resolveIdleGap, resolveRateForWork,
+  recoverCrashedSessions, invoiceDisplayStatus, renderInvoiceHtml, resolveBillingRateCents, resolveIdleGap, resolveRateForWork,
   resolveRunawayEntry, resumeInterruptedWork, saveLedger, setEngagementBenchmark, setRateOverride, setWipHoldState,
   startPassiveSession, startTimer, stopPassiveSession, stopTimer, transferTrustToOperating,
   transitionTimeReviewState, updateSettings, verifyAuditChain, verifyTrustInvariants,
