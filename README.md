@@ -85,7 +85,7 @@ npm run stress   # 50 clients, 100 engagements, 2,500 time entries, 100 invoices
 
 ## Part of Infinite Systems
 
-This repository is the MIT source for time, WIP, billing, retainer and trust accounting. Infinite Systems also ships a desktop-first time and billing module with **BYOK AI**. You bring your own API key for a major AI provider when you want assisted help. Ledger math, WIP, invoicing, and trust accounting stay deterministic.
+This repository is the public, source-available source for time, WIP, billing, retainer and trust accounting. Infinite Systems also ships a desktop-first time and billing module with **BYOK AI**. You bring your own API key for a major AI provider when you want assisted help. Ledger math, WIP, invoicing, and trust accounting stay deterministic.
 
 - [Desktop product page](https://infinitesystems.org/products/time-billing)
 - [Live interactive browser sandbox](https://infinitesystems.org/demo/time-billing) (no signup required)
@@ -95,4 +95,6 @@ This repository is the MIT source for time, WIP, billing, retainer and trust acc
 
 ## License
 
-MIT © 2026 Tyler Tolbert / Infinite Systems LLC
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
