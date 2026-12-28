@@ -24,6 +24,8 @@ CPA firms and solo practitioners routinely pay $50–$120/seat/month for cloud t
 - **Segregated Retainer & Trust / IOLTA Accounting**: Strict per-client subledgers enforcing **zero commingling** and **non-negative client trust balances**, with trust-to-operating transfers permitted only against an approved invoice belonging to the same client. Monthly three-way reconciliation verifies adjusted bank balance, trust book ledger, and client sub-ledgers to the exact cent as of the statement date, flags stale outstanding checks, absorbs bank fees only from the firm IOLTA buffer, and fails closed when out of balance.
 - **Balanced Double-Entry GL Sync (`sovereign.gl-sync.v1`)**: Generates verified balanced double-entry journal payloads (Operating Cash `1000`, IOLTA Trust Cash `1050`, AR `1200`, Client Trust Liability `2100`, Professional Fees `4000`, Expense Reimbursements `4100`, WIP Adjustments `4900`) with deterministic SHA-256 idempotency keys and formula-injection-safe CSV export.
 
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
+
 ## Quick Start (Standalone)
 
 ```bash
