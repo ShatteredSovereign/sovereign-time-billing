@@ -223,10 +223,14 @@ describe('adversarial, fault-injection, and full branch coverage for hybrid time
       await ok(['target', 'approve', '--id', 'co1']);
 
       // Passive + interrupt + resume + heartbeat + idle-resolve + recover
+      // Timestamps are relative to the passive session's real startedAt (wall clock), so this
+      // test does not break once the calendar moves past a hardcoded date.
+      const baseMs = Date.now() + 60_000;
+      const at = (minutes: number): string => new Date(baseMs + minutes * 60_000).toISOString();
       await ok(['passive', 'start', '--staff', 's1', '--engagement', 'e1', '--desc', 'Job 1 file']);
-      await ok(['interrupt', 'start', '--staff', 's1', '--engagement', 'e2', '--desc', 'Phone call', '--at', '2026-12-27T15:30:00Z']);
-      await ok(['interrupt', 'resume', '--staff', 's1', '--at', '2026-12-27T15:45:00Z']);
-      const hb = await ok(['interrupt', 'heartbeat', '--staff', 's1', '--at', '2026-12-27T16:15:00Z']) as { idlePrompt: { id: string } };
+      await ok(['interrupt', 'start', '--staff', 's1', '--engagement', 'e2', '--desc', 'Phone call', '--at', at(0)]);
+      await ok(['interrupt', 'resume', '--staff', 's1', '--at', at(15)]);
+      const hb = await ok(['interrupt', 'heartbeat', '--staff', 's1', '--at', at(45)]) as { idlePrompt: { id: string } };
       await ok(['review', 'idle-resolve', '--id', hb.idlePrompt.id, '--action', 'trim_discard', '--reason', 'Break']);
       const rec = await ok(['interrupt', 'recover']) as unknown as { id: string }[];
       assert.equal(rec.length, 1);
@@ -235,7 +239,7 @@ describe('adversarial, fault-injection, and full branch coverage for hybrid time
       await ok(['review', 'resolve', '--id', rec[0]!.id, '--action', 'trim', '--minutes', '20', '--reason', 'Actual']);
       await ok(['review', 'approve', '--id', rec[0]!.id]);
       await ok(['review', 'adjust', '--id', rec[0]!.id, '--minutes', '15', '--reason', 'Write-down']);
-      await ok(['review', 'carve', '--id', rec[0]!.id, '--start', '2026-12-27T15:46:00Z', '--end', '2026-12-27T15:50:00Z', '--engagement', 'e2', '--desc', 'Call', '--reason', 'Interrupted']);
+      await ok(['review', 'carve', '--id', rec[0]!.id, '--start', at(16), '--end', at(20), '--engagement', 'e2', '--desc', 'Call', '--reason', 'Interrupted']);
 
       // Workbench benchmark, bill, hold, release, reallocate
       const te = await ok(['time', 'add', '--staff', 's1', '--engagement', 'e1', '--date', '2026-04-11', '--minutes', '120', '--desc', 'Fieldwork']);
