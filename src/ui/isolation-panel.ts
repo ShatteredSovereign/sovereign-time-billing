@@ -18,7 +18,7 @@ const TIER_RULES: readonly (readonly [string, string])[] = [
 function renderSeatSummary(ledger: TimeBillingLedger): string {
   const seats = ledger.accessSeats.filter((s) => s.active);
   if (seats.length === 0) {
-    return '<p class="muted">No access seats registered yet: single-operator mode. Register seats with <span class="mono">stb access seat-add</span> to enforce isolation.</p>';
+    return '<p class="muted">No team members have been added yet. You are currently the only user.</p>';
   }
   const privileged = seats.filter((s) => PRIVILEGED_ROLES.has(s.role)).length;
   const byRole = new Map<string, number>();

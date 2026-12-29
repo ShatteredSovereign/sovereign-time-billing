@@ -53,7 +53,7 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
     assert.ok(html.includes('$12,000.00') && html.includes('5.00%') && html.includes('$12,600.00'));
     assert.ok(html.includes('scope expanded') && html.includes('Inventory &lt;obs&gt;'));
     assert.ok(html.includes('Commercial Client Discounts') && html.includes('WIP Write-Ups / Write-Downs'));
-    assert.ok(html.includes('No access seats registered yet'));
+    assert.ok(html.includes('No team members have been added yet'));
     assert.ok(html.includes('Change history (tamper-evident): verified'));
     assert.ok(html.includes('License &amp; Updates') && html.includes('Activate Offline'));
   });

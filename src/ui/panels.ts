@@ -145,7 +145,7 @@ export function renderWorkbenchPanel(ledger: TimeBillingLedger, asOfDate: string
     renderWorkbenchRows(ledger, asOfDate),
     '</tbody></table></div>',
     renderRealizationSplit(ledger),
-    '<p class="hint">Target Fee = prior-year billed × (1 + annual %). Scope tags (same scope, scope expanded, scope reduced, new engagement) explain year-over-year movement. Commercial discounts are recorded on the invoice and never rewrite WIP; WIP write-downs are partner-approved adjustments with a reason code, so staff efficiency and pricing concessions stay separately measurable. Owner actions: <span class="mono">stb workbench bill | hold | release | reallocate</span>.</p>',
+    '<p class="hint">Target Fee = prior-year billed × (1 + annual %). Scope tags (same scope, scope expanded, scope reduced, new engagement) explain year-over-year movement. Commercial discounts are recorded on the invoice and never rewrite WIP; WIP write-downs are partner-approved adjustments with a reason code, so staff efficiency and pricing concessions stay separately measurable. The owner can bill, hold, release, or reassign unbilled work.</p>',
     '</section>',
   ].join('');
 }
