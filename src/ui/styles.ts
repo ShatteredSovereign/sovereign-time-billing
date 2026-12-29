@@ -15,7 +15,7 @@ function renderThemeVars(): string {
 const BASE_CSS = [
   '*{box-sizing:border-box;}',
   'body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg-canvas);color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.5;}',
-  'header.topbar{background:var(--bg-nav);border-bottom:1px solid var(--border-strong);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:20;}',
+  'header.topbar{background:var(--bg-nav);border-bottom:1px solid var(--border-strong);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:20;}',
   '.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;}',
   '.brand-sub{color:var(--ink-muted);font-size:.76rem;font-weight:400;}',
   '.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
@@ -24,7 +24,7 @@ const BASE_CSS = [
   '.btn-accent{background:var(--accent);color:var(--bg-canvas);border-color:var(--accent);font-weight:600;}',
   '.kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.7rem;padding:1px 6px;border:1px solid var(--border-strong);border-radius:4px;color:var(--ink-muted);}',
   '.badge{background:var(--bg-subtle);border:1px solid var(--border-strong);color:var(--gold);padding:4px 10px;border-radius:999px;font-size:.76rem;}',
-  'main{max-width:1180px;margin:24px auto;padding:0 20px 40px;}',
+  'main{max-width:1180px;margin:0 auto;padding:24px 20px 40px;overflow-wrap:anywhere;}',
   '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px;}',
   '.card,.panel{background:var(--bg-surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:18px;}',
   '.kpi-gold{border-color:var(--border-strong);}',
@@ -86,6 +86,7 @@ const OVERLAY_CSS = [
   '.tour-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}',
   '.tour-actions .spacer{flex:1;}',
   '.tour-check{display:flex;gap:8px;align-items:flex-start;background:var(--bg-subtle);border:1px dashed var(--border-strong);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:.84rem;}',
+  '.tour-check[hidden]{display:none;}',
   '.tour-check.done{border-style:solid;border-color:var(--emerald);color:var(--emerald);}',
   '@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth;}}',
 ].join('\n');
