@@ -52,7 +52,7 @@ function collectLiveRows(ledger: TimeBillingLedger): LiveRow[] {
 
 function renderLiveRows(ledger: TimeBillingLedger): string {
   const rows = collectLiveRows(ledger);
-  if (rows.length === 0) return '<tr><td colspan="5" class="muted">No active capture. Start a timer or passive session from the CLI.</td></tr>';
+  if (rows.length === 0) return '<tr><td colspan="5" class="muted">No active time recording. Add a time entry to record your work.</td></tr>';
   return rows
     .map((r) => `<tr><td>${escapeHtml(staffName(ledger, r.staffId))}</td><td>${escapeHtml(engagementName(ledger, r.engagementId))}</td><td><span class="pill pill-gold">${escapeHtml(r.kind)}</span></td><td class="mono">${escapeHtml(clockOf(r.since))}</td><td>${escapeHtml(r.description)}</td></tr>`)
     .join('');
