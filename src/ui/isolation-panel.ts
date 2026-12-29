@@ -50,18 +50,18 @@ export function renderAuditIndicator(ledger: TimeBillingLedger): string {
   const valid = verifyAuditChain(ledger);
   const attributed = ledger.auditLog.filter((e) => e.workstation !== undefined).length;
   const cls = valid ? 'pill pill-ok' : 'pill pill-warn';
-  return `<a href="#audit-log" id="audit-indicator" class="${cls}" title="SHA-256 hash-chained audit log">Audit history ${valid ? 'verified' : 'needs attention'} · ${attributed}/${ledger.auditLog.length} entries linked to a workstation</a>`;
+  return `<a href="#audit-log" id="audit-indicator" class="${cls}" title="Shows whether your recorded changes are intact or have been altered.">Change history (tamper-evident): ${valid ? 'verified' : 'needs attention'} · ${attributed}/${ledger.auditLog.length} entries recorded by a user</a>`;
 }
 
 /** Render the staff isolation rules, anomaly flags, and recent workstation-attributed audit events. */
 export function renderIsolationPanel(ledger: TimeBillingLedger): string {
   return [
-    '<section class="panel" id="isolation"><h2>Staff Time &amp; Pay Isolation (Strict Self-Only)</h2>',
+    '<section class="panel" id="isolation"><h2>Staff time and pay privacy</h2>',
     renderSeatSummary(ledger),
     renderTierRules(),
     '<h3>Owner Anomaly Review</h3>',
     renderAnomalies(ledger),
-    '<p class="hint">Seat identity is resolved from the persisted seat registry, never from caller claims. Denied and cross-staff views are recorded as <span class="mono">access:denied</span> / <span class="mono">access:view</span> events with the workstation bound into the row hash. Staff can request scoped elevation (session, 24h, engagement, permanent); self-approval is blocked.</p>',
+    '<p class="hint">Staff members are identified by their sign-in. Denied access and views of another staff member&apos;s work are recorded with the computer used. Staff can request additional access, which must be approved by someone else.</p>',
     '</section>',
     '<section class="panel" id="audit-log"><h2>Workstation Audit Log</h2>',
     `<p>${renderAuditIndicator(ledger)}</p>`,

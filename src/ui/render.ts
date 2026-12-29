@@ -37,7 +37,7 @@ function renderOverviewCards(ledger: TimeBillingLedger, asOfDate: string): strin
     renderKpiCard('Unbilled WIP', formatCents(totalWip), `${ledger.engagements.length} ${preset.containerLabel.toLowerCase()}s`, true),
     renderKpiCard('Open AR', formatCents(totalAr), `${ledger.invoices.length} invoices`),
     renderKpiCard('Review Queue', String(queue.items.length), `${queue.flaggedCount} flagged · ${queue.pendingIdlePrompts.length} idle prompts`),
-    renderKpiCard('Active Capture', `${ledger.activeTimers.length}T / ${ledger.passiveSessions.length}P`, `${ledger.interruptedSessions.length} suspended · ${ledger.settings.timeZone}`),
+    renderKpiCard('Time tracking', String(ledger.activeTimers.length + ledger.passiveSessions.length), String(ledger.activeTimers.length) + ' timers running · ' + String(ledger.passiveSessions.length) + ' automatic sessions · ' + String(ledger.interruptedSessions.length) + ' paused'),
     renderKpiCard('Client Trust (IOLTA)', formatCents(totalTrust), 'Segregated · zero commingling'),
     '</div>',
   ].join('');

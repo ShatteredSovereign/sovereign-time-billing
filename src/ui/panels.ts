@@ -94,7 +94,7 @@ export function renderTimelinePanel(ledger: TimeBillingLedger): string {
     '<h3>Recorded Timeline (newest first · raw / billed)</h3><div class="table-wrap"><table><thead><tr><th>When</th><th>Staff</th><th>Engagement</th><th class="num">Raw / Billed</th><th>Source · State</th><th>Review Note</th></tr></thead><tbody>',
     renderTimelineRows(ledger),
     '</tbody></table></div>',
-    '<p class="hint">1-click Interrupt (<span class="mono">stb interrupt start</span>) suspends the current timer or passive session and starts the interrupting work; <span class="mono">stb interrupt resume</span> restores it. Carve-Out (<span class="mono">stb review carve</span>) splits a slice out of an entry into another engagement without overlapping the timeline. Every change is appended to the hash-chained audit log.</p>',
+    '<p class="hint">Pause your current timer when you need to switch to other work, then resume it afterward. You can move part of a time entry to another engagement without overlapping times. Every change is recorded in the protected history.</p>',
     '</section>',
   ].join('');
 }
