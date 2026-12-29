@@ -56,7 +56,7 @@ export function renderTopbar(companyBadge: string, auditIndicator: string): stri
   return [
     '<header class="topbar"><div class="brand">',
     renderSovereignEmblemSvg(TOPBAR_EMBLEM_SIZE),
-    '<div><div>Sovereign Time &amp; Billing</div><div class="brand-sub">Loopback-Only 127.0.0.1 · Zero Telemetry</div></div></div>',
+    '<div><div>Sovereign Time &amp; Billing</div><div class="brand-sub">Works privately offline</div></div></div>',
     '<div class="actions">',
     auditIndicator,
     `<span class="badge">${escapeHtml(companyBadge)}</span>`,

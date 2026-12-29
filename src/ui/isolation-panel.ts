@@ -50,7 +50,7 @@ export function renderAuditIndicator(ledger: TimeBillingLedger): string {
   const valid = verifyAuditChain(ledger);
   const attributed = ledger.auditLog.filter((e) => e.workstation !== undefined).length;
   const cls = valid ? 'pill pill-ok' : 'pill pill-warn';
-  return `<a href="#audit-log" id="audit-indicator" class="${cls}" title="SHA-256 hash-chained audit log">Audit chain ${valid ? 'VERIFIED' : 'BROKEN'} · ${attributed}/${ledger.auditLog.length} workstation-attributed</a>`;
+  return `<a href="#audit-log" id="audit-indicator" class="${cls}" title="SHA-256 hash-chained audit log">Audit history ${valid ? 'verified' : 'needs attention'} · ${attributed}/${ledger.auditLog.length} entries linked to a workstation</a>`;
 }
 
 /** Render the staff isolation rules, anomaly flags, and recent workstation-attributed audit events. */

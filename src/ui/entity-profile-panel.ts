@@ -26,7 +26,7 @@ function row(label: string, value: string): string {
 export function renderEntityProfilePanel(ledger: TimeBillingLedger): string {
   const profile = maskedFirmProfile(ledger);
   if (profile === null) {
-    return '<section class="panel" id="entity-profile"><h2>Firm Entity Profile</h2><p class="muted">No entity-profile.json imported. Run <span class="mono">stb profile import &lt;path&gt;</span> or <span class="mono">stb init --entity-profile &lt;path&gt;</span>.</p></section>';
+    return '<section class="panel" id="entity-profile"><h2>Firm Entity Profile</h2><p class="muted">No firm business profile has been imported. You can still enter the details on each invoice.</p></section>';
   }
   const body = [
     row('Legal name', profile.legalName),

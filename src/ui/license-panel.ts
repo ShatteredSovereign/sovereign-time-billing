@@ -58,7 +58,7 @@ export function renderLicensePanelHtml(view: DashboardLicenseView = defaultLicen
   return [
     `<section class="panel" id="${LICENSE_PANEL_ID}" data-testid="license-updates">`,
     '<h2>License &amp; Updates</h2>',
-    '<p class="hint">Offline Ed25519 SOV1 activation. This panel never phones home and never prints the raw key or email.</p>',
+    '<p class="hint">Activate your license without an internet connection. This screen does not contact our servers.</p>',
     '<div id="license-status">',
     row('Status', statusLabel(status)),
     row('Tier', status.status === 'community' ? 'Community / Free' : status.tier),
