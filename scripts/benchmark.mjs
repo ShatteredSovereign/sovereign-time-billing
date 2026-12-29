@@ -15,6 +15,8 @@ const t0 = performance.now();
 const ledger = createEmptyLedger();
 const ctx = createStandaloneContext();
 addStaff(ledger, { id: 's1', name: 'Partner A', title: 'Partner', standardRateCents: 35000, costRateCents: 12000 });
+let entryIdx = 0;
+const baseUtc = Date.UTC(2025, 0, 1);
 for (let c = 1; c <= 50; c += 1) {
   addClient(ledger, { id: `c${c}`, name: `Client ${c}` });
   recordTrustDeposit(ledger, { clientId: `c${c}`, date: '2026-01-05', amountCents: 500_000, reference: `DEP-${c}`, memo: 'Retainer' }, ctx);
@@ -22,7 +24,10 @@ for (let c = 1; c <= 50; c += 1) {
     const engId = `e-${c}-${e}`;
     addEngagement(ledger, { id: engId, clientId: `c${c}`, name: `Eng ${c}-${e}`, type: 'tax', billingModel: 'hourly', taxYear: 2026 });
     for (let t = 0; t < 25; t += 1) {
-      addTimeEntry(ledger, { staffId: 's1', engagementId: engId, date: '2026-02-01', minutes: 60, description: `Task ${t}` });
+      const dayNum = Math.floor(entryIdx / 8);
+      entryIdx += 1;
+      const date = new Date(baseUtc + dayNum * 86_400_000).toISOString().slice(0, 10);
+      addTimeEntry(ledger, { staffId: 's1', engagementId: engId, date, minutes: 60, description: `Task ${t}` });
     }
   }
 }
