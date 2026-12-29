@@ -120,7 +120,12 @@ const TUTORIAL_JS = `
     tourIndex = Math.max(0, Math.min(steps.length - 1, i));
     var step = steps[tourIndex];
     var target = document.getElementById(step.getAttribute('data-target') || '');
-    if (target) { target.classList.add('tour-spot'); target.scrollIntoView({ block: 'center' }); }
+    if (target) {
+      target.classList.add('tour-spot');
+      // Leave the whole header visible on the opening step.
+      if (tourIndex === 0) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      else target.scrollIntoView({ block: 'center' });
+    }
     setText('tour-step-count', 'Step ' + (tourIndex + 1) + ' of ' + steps.length);
     setText('tour-title', step.getAttribute('data-title') || '');
     setText('tour-body', step.textContent || '');
@@ -137,7 +142,7 @@ const TUTORIAL_JS = `
     card.hidden = false;
     showStep(0);
     var next = document.getElementById('tour-next');
-    if (next) next.focus();
+    if (next) next.focus({ preventScroll: true });
   }
   function endTutorial() {
     if (!card) return;
@@ -145,7 +150,7 @@ const TUTORIAL_JS = `
     card.hidden = true;
     writePref(tourKey, 'done');
     var btn = document.getElementById('replay-tutorial');
-    if (btn) btn.focus();
+    if (btn) btn.focus({ preventScroll: true });
   }
   function tourNext() { if (tourIndex >= steps.length - 1) endTutorial(); else showStep(tourIndex + 1); }
   function on(id, fn) { var el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
