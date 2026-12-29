@@ -53,8 +53,8 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
     assert.ok(html.includes('$12,000.00') && html.includes('5.00%') && html.includes('$12,600.00'));
     assert.ok(html.includes('scope expanded') && html.includes('Inventory &lt;obs&gt;'));
     assert.ok(html.includes('Commercial Client Discounts') && html.includes('WIP Write-Ups / Write-Downs'));
-    assert.ok(html.includes('No access seats registered yet'));
-    assert.ok(html.includes('Audit history verified'));
+    assert.ok(html.includes('No team members have been added yet'));
+    assert.ok(html.includes('Change history (tamper-evident): verified'));
     assert.ok(html.includes('License &amp; Updates') && html.includes('Activate Offline'));
   });
 
@@ -75,7 +75,7 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
     const first = l.auditLog[0];
     assert.ok(first !== undefined);
     l.auditLog[0] = { ...first, action: 'tampered' };
-    assert.ok(renderAuditIndicator(l).includes('Audit history needs attention'));
+    assert.ok(renderAuditIndicator(l).includes('Change history (tamper-evident): needs attention'));
   });
 
   it('rejects unsafe tutorial storage keys before embedding them in script', () => {

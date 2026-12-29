@@ -94,7 +94,7 @@ export function renderTimelinePanel(ledger: TimeBillingLedger): string {
     '<h3>Recorded Timeline (newest first · raw / billed)</h3><div class="table-wrap"><table><thead><tr><th>When</th><th>Staff</th><th>Engagement</th><th class="num">Raw / Billed</th><th>Source · State</th><th>Review Note</th></tr></thead><tbody>',
     renderTimelineRows(ledger),
     '</tbody></table></div>',
-    '<p class="hint">1-click Interrupt (<span class="mono">stb interrupt start</span>) suspends the current timer or passive session and starts the interrupting work; <span class="mono">stb interrupt resume</span> restores it. Carve-Out (<span class="mono">stb review carve</span>) splits a slice out of an entry into another engagement without overlapping the timeline. Every change is appended to the hash-chained audit log.</p>',
+    '<p class="hint">Pause your current timer when you need to switch to other work, then resume it afterward. You can move part of a time entry to another engagement without overlapping times. Every change is recorded in the protected history.</p>',
     '</section>',
   ].join('');
 }
@@ -145,7 +145,7 @@ export function renderWorkbenchPanel(ledger: TimeBillingLedger, asOfDate: string
     renderWorkbenchRows(ledger, asOfDate),
     '</tbody></table></div>',
     renderRealizationSplit(ledger),
-    '<p class="hint">Target Fee = prior-year billed × (1 + annual %). Scope tags (same scope, scope expanded, scope reduced, new engagement) explain year-over-year movement. Commercial discounts are recorded on the invoice and never rewrite WIP; WIP write-downs are partner-approved adjustments with a reason code, so staff efficiency and pricing concessions stay separately measurable. Owner actions: <span class="mono">stb workbench bill | hold | release | reallocate</span>.</p>',
+    '<p class="hint">Target Fee = prior-year billed × (1 + annual %). Scope tags (same scope, scope expanded, scope reduced, new engagement) explain year-over-year movement. Commercial discounts are recorded on the invoice and never rewrite WIP; WIP write-downs are partner-approved adjustments with a reason code, so staff efficiency and pricing concessions stay separately measurable. The owner can bill, hold, release, or reassign unbilled work.</p>',
     '</section>',
   ].join('');
 }
