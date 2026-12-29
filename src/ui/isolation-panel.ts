@@ -1,5 +1,5 @@
 /**
- * Strict self-only Staff Time/Pay Isolation panel and entries linked to a workstation audit log indicator.
+ * Strict self-only Staff Time/Pay Isolation panel and workstation-attributed audit log indicator.
  * Rendered only on the dashboard, which the server already restricts to privileged seats once any seat exists.
  */
 import { detectAccessAnomalies, verifyAuditChain, type TimeBillingLedger } from '../domain/index.ts';
@@ -53,7 +53,7 @@ export function renderAuditIndicator(ledger: TimeBillingLedger): string {
   return `<a href="#audit-log" id="audit-indicator" class="${cls}" title="SHA-256 hash-chained audit log">Audit history ${valid ? 'verified' : 'needs attention'} · ${attributed}/${ledger.auditLog.length} entries linked to a workstation</a>`;
 }
 
-/** Render the staff isolation rules, anomaly flags, and recent entries linked to a workstation audit events. */
+/** Render the staff isolation rules, anomaly flags, and recent workstation-attributed audit events. */
 export function renderIsolationPanel(ledger: TimeBillingLedger): string {
   return [
     '<section class="panel" id="isolation"><h2>Staff Time &amp; Pay Isolation (Strict Self-Only)</h2>',
