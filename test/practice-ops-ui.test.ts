@@ -19,18 +19,31 @@ async function postPractice(url: string, csrf: string, body: Record<string, unkn
   });
 }
 
+function waitForClose(child: ReturnType<typeof spawn>): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+  return new Promise((resolve) => {
+    child.once('close', () => { resolve(); });
+    if (child.exitCode !== null || child.signalCode !== null) resolve();
+  });
+}
+
+async function stopUi(child: ReturnType<typeof spawn>): Promise<void> {
+  const closed = waitForClose(child);
+  if (child.exitCode === null && child.signalCode === null) child.kill();
+  await closed;
+}
+
 function waitForUiUrl(child: ReturnType<typeof spawn>): Promise<string> {
   return new Promise((resolve, reject) => {
+    let stderr = '';
     child.stdout?.on('data', (chunk: Buffer) => {
       const match = /http:\/\/127\.0\.0\.1:\d+/.exec(chunk.toString('utf8'));
       if (match !== null) resolve(match[0]);
     });
-    child.stderr?.on('data', (chunk: Buffer) => {
-      reject(new Error(chunk.toString('utf8')));
-    });
+    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8'); });
     child.on('error', reject);
     child.on('exit', (code) => {
-      reject(new Error(`UI exited before listening (${String(code)})`));
+      reject(new Error(stderr.trim() || `UI exited before listening (${String(code)})`));
     });
   });
 }
@@ -119,18 +132,17 @@ describe('Desktop launch persistence', () => {
       const saved = await postPractice(url, csrf, { action: 'client', name: 'Desktop Client' });
       assert.equal(saved.status, 200);
       assert.equal(existsSync(join(dir, '.sovereign-time-billing', 'time-billing', 'ledger.json')), true);
-      child.kill();
-      await new Promise((resolveClose) => { child.on('close', resolveClose); });
+      await stopUi(child);
       const again = spawn(process.execPath, [CLI_BIN, 'ui', '--no-open', '--port', '0'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
       try {
         const url2 = await waitForUiUrl(again);
         assert.ok((await (await fetch(url2)).text()).includes('Desktop Client'));
       } finally {
-        again.kill();
+        await stopUi(again);
       }
     } finally {
-      if (child.exitCode === null) child.kill();
-      rmSync(dir, { recursive: true, force: true });
+      await stopUi(child);
+      rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 50 });
     }
   });
 });
