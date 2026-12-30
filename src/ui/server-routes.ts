@@ -20,6 +20,7 @@ import { maskedFirmProfile } from '../support/entity-profile-apply.ts';
 import { handleAccessGet, handleAccessPost, isAccessApiPath, writeJson } from './access-routes.ts';
 import { handleInvoiceHtml, handleInvoiceList, handleInvoicePost, type InvoiceRouteContext } from './invoice-routes.ts';
 import { handleLicenseDelete, handleLicenseGet, handleLicensePost, type LicenseRouteContext } from './license-routes.ts';
+import { handlePracticePost } from './practice-routes.ts';
 import { renderDashboardHtml } from './render.ts';
 
 const HTTP_OK = 200;
@@ -210,6 +211,13 @@ function dispatchInvoicePost(req: IncomingMessage, res: ServerResponse, state: S
   return true;
 }
 
+function dispatchPracticePost(req: IncomingMessage, res: ServerResponse, state: ServerState, path: string): boolean {
+  if (req.method !== 'POST' || path !== '/api/practice') return false;
+  if (legacyRouteBlocked(req, res, state.dataDir)) return true;
+  void handlePracticePost(req, { res, dataDir: state.dataDir, csrfToken: state.csrfToken, origin: state.origin });
+  return true;
+}
+
 /** Dispatch one loopback HTTP request against the bound server state. */
 export function dispatchRequest(req: IncomingMessage, res: ServerResponse, state: ServerState): void {
   const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
@@ -219,6 +227,7 @@ export function dispatchRequest(req: IncomingMessage, res: ServerResponse, state
   }
   if (dispatchLicenseMutation(req, res, state, path)) return;
   if (dispatchInvoicePost(req, res, state, path)) return;
+  if (dispatchPracticePost(req, res, state, path)) return;
   if (req.method !== 'GET') {
     writeResponse(res, HTTP_METHOD_NOT_ALLOWED, 'application/json; charset=utf-8', JSON.stringify({ error: 'Method not allowed' }));
     return;

@@ -18,6 +18,10 @@ import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { renderIsolationPanel, renderAuditIndicator } from './isolation-panel.ts';
 import { INVOICE_CLIENT_SCRIPT, renderInvoicesPanel, renderTimelinePanel, renderWorkbenchPanel } from './panels.ts';
 import { renderEntityProfilePanel } from './entity-profile-panel.ts';
+import { renderPracticeCashPanel } from './practice-cash-panel.ts';
+import { PRACTICE_CLIENT_SCRIPT } from './practice-script.ts';
+import { renderPracticeSetupPanel } from './practice-setup-panel.ts';
+import { renderPracticeTimePanel } from './practice-time-panel.ts';
 import { LICENSE_CLIENT_SCRIPT, TUTORIAL_STORAGE_KEY, injectBillingPanel, renderLicensePanelHtml, renderOverlays, renderTopbar, withSupportInfoPanel, type DashboardLicenseView } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
@@ -113,11 +117,14 @@ export function renderDashboardHtml(
     renderTopbar(badge, renderAuditIndicator(ledger)),
     '<main>',
     renderOverviewCards(ledger, asOfDate),
+    renderPracticeSetupPanel(ledger, asOfDate),
+    renderPracticeTimePanel(ledger, asOfDate),
     renderLicensePanelHtml(licenseView),
     renderEntityProfilePanel(ledger),
     renderTimelinePanel(ledger),
     renderWorkbenchPanel(ledger, asOfDate),
     renderInvoicesPanel(ledger, asOfDate, licenseView?.csrf ?? ''),
+    renderPracticeCashPanel(ledger, asOfDate),
     renderIsolationPanel(ledger),
     `<section class="panel" id="review-queue"><h2>Owner Review Queue &amp; Integrity Flags</h2><div class="table-wrap"><table><thead><tr><th>Staff</th><th>${escapeHtml(preset.containerLabel)}</th><th>Source</th><th>State</th><th class="num">Raw / Billed</th><th>Integrity Flags</th></tr></thead><tbody>${renderReviewRows(ledger)}</tbody></table></div></section>`,
     `<section class="panel" id="billing-codes"><h2>Billing Codes (${escapeHtml(preset.displayName)})</h2><div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th></tr></thead><tbody>${renderCodeRows(ledger)}</tbody></table></div></section>`,
@@ -128,7 +135,8 @@ export function renderDashboardHtml(
     renderOverlays(),
     `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script>`,
     `<script>${LICENSE_CLIENT_SCRIPT}</script>`,
-    `<script>${INVOICE_CLIENT_SCRIPT}</script></body></html>`,
+    `<script>${INVOICE_CLIENT_SCRIPT}</script>`,
+    `<script>${PRACTICE_CLIENT_SCRIPT}</script></body></html>`,
   ].join('');
   return injectBillingPanel(withSupportInfoPanel(html, 'n/a'), 'time-billing');
 }

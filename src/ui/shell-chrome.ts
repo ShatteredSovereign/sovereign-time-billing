@@ -19,11 +19,15 @@ interface JumpTarget {
 
 const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'overview', label: 'Overview KPIs', keywords: 'wip ar review trust iolta capture' },
+  { id: 'practice-setup', label: 'Set up the practice', keywords: 'staff client billing code engagement add' },
+  { id: 'log-time', label: 'Log time', keywords: 'hours timesheet wip' },
   { id: 'license-updates', label: 'License and Updates', keywords: 'sov1 activate offline seats updates' },
   { id: 'entity-profile', label: 'Firm Entity Profile', keywords: 'legal name ein dba fiscal' },
   { id: 'timeline', label: 'Unified Timeline', keywords: 'interrupt carve-out timer passive suspended' },
   { id: 'workbench', label: 'Owner WIP Billing Workbench', keywords: 'prior year benchmark scope discount write-down realization' },
   { id: 'invoices', label: 'Invoices', keywords: 'invoice preview print pdf wip generate inv' },
+  { id: 'payments', label: 'Payments', keywords: 'payment check ach issue invoice' },
+  { id: 'trust-activity', label: 'Trust and IOLTA activity', keywords: 'retainer deposit refund transfer' },
   { id: 'isolation', label: 'Staff Time & Pay Isolation', keywords: 'self-only seats roles elevation snooping' },
   { id: 'audit-log', label: 'Workstation Audit Log', keywords: 'hash chain workstation seat' },
   { id: 'review-queue', label: 'Owner Review Queue', keywords: 'integrity flags approve' },

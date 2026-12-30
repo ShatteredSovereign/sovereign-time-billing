@@ -45,6 +45,7 @@ describe('Invoice UI: list, preview, and generate-from-WIP', () => {
   it('renders invoice list, preview host, and generate-from-WIP controls', () => {
     const empty = renderDashboardHtml(createEmptyLedger(), '2026-03-15', 'Demo Firm');
     assert.ok(empty.includes('id="invoices"') && empty.includes('Generate Invoice from Unbilled WIP'));
+    assert.ok(empty.includes('window.location.reload()'));
     assert.ok(empty.includes('No invoices yet. Generate one from unbilled WIP.'));
     const wipHtml = renderDashboardHtml(billedLedger(), '2026-03-15', 'Demo Firm');
     assert.ok(wipHtml.includes('$625.00 WIP'));

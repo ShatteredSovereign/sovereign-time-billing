@@ -38,7 +38,7 @@ function engagementOption(ledger: TimeBillingLedger, engagementId: string): stri
 
 function renderEngagementOptions(ledger: TimeBillingLedger): string {
   const options = ledger.engagements.map((e) => engagementOption(ledger, e.id)).join('');
-  return `<option value="">All engagements with unbilled WIP</option>${options}`;
+  return `<option value="">All unbilled engagements</option>${options}`;
 }
 
 function renderGenerateForm(ledger: TimeBillingLedger, asOfDate: string, csrf: string): string {
@@ -112,66 +112,6 @@ export const INVOICE_CLIENT_SCRIPT = `(function () {
       });
     });
   }
-  function cell(text, cls) {
-    var td = document.createElement('td');
-    if (cls) td.className = cls;
-    td.textContent = text;
-    return td;
-  }
-  function renderList(invoices) {
-    var body = document.getElementById('invoice-list-body');
-    if (!body) return;
-    body.textContent = '';
-    if (!invoices || invoices.length === 0) {
-      var empty = document.createElement('tr');
-      var td = cell('No invoices yet. Generate one from unbilled WIP.', 'muted');
-      td.colSpan = 6;
-      empty.appendChild(td);
-      body.appendChild(empty);
-      return;
-    }
-    invoices.forEach(function (inv) {
-      var tr = document.createElement('tr');
-      tr.className = 'invoice-row';
-      tr.setAttribute('data-invoice-id', inv.id);
-      tr.tabIndex = 0;
-      tr.appendChild(cell(inv.invoiceNumber, 'mono'));
-      tr.appendChild(cell(inv.clientName));
-      tr.appendChild(cell(inv.issueDate));
-      tr.appendChild(cell(inv.dueDate));
-      tr.appendChild(cell(inv.total, 'num'));
-      var status = document.createElement('td');
-      var pill = document.createElement('span');
-      pill.className = 'pill';
-      pill.textContent = inv.displayStatus;
-      status.appendChild(pill);
-      tr.appendChild(status);
-      body.appendChild(tr);
-    });
-    bindRows();
-  }
-  function replaceSection(id, doc) {
-    var next = doc.getElementById(id);
-    var cur = document.getElementById(id);
-    if (next && cur) cur.replaceWith(document.importNode(next, true));
-  }
-  function refreshLiveTotals() {
-    return fetch('/').then(function (res) { return res.text(); }).then(function (html) {
-      var doc = new DOMParser().parseFromString(html, 'text/html');
-      replaceSection('overview', doc);
-      replaceSection('workbench', doc);
-      var nextSel = doc.getElementById('invoice-engagement');
-      var curSel = document.getElementById('invoice-engagement');
-      if (nextSel && curSel) curSel.innerHTML = nextSel.innerHTML;
-    });
-  }
-  function refreshList(selectId) {
-    return fetch('/api/invoices').then(function (res) { return res.json(); }).then(function (payload) {
-      renderList(payload.invoices || []);
-      if (selectId) loadPreview(selectId);
-      return refreshLiveTotals();
-    });
-  }
   bindRows();
   var first = document.querySelector('#invoice-list-body .invoice-row');
   if (first) loadPreview(first.getAttribute('data-invoice-id'));
@@ -196,9 +136,7 @@ export const INVOICE_CLIENT_SCRIPT = `(function () {
     }).then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
       .then(function (out) {
         if (!out.ok) { show(out.body && out.body.error ? String(out.body.error) : 'Invoice generation failed.', true); return; }
-        var created = out.body.invoice;
-        show(created ? ('Created ' + created.invoiceNumber + '.') : 'Invoices generated.', false);
-        return refreshList(created ? created.id : null);
+        window.location.reload();
       }).catch(function () { show('Invoice generation failed.', true); });
   });
 })();`;
