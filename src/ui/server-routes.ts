@@ -15,13 +15,14 @@ import {
   type TimeBillingLedger,
 } from '../domain/index.ts';
 import { TIME_BILLING_MANIFEST } from '../module-contract/index.ts';
-import { getActiveLicenseStatus } from '../support/license-store.ts';
 import { maskedFirmProfile } from '../support/entity-profile-apply.ts';
 import { handleAccessGet, handleAccessPost, isAccessApiPath, writeJson } from './access-routes.ts';
-import { handleInvoiceHtml, handleInvoiceList, handleInvoicePost, type InvoiceRouteContext } from './invoice-routes.ts';
-import { handleLicenseDelete, handleLicenseGet, handleLicensePost, type LicenseRouteContext } from './license-routes.ts';
-import { handlePracticePost } from './practice-routes.ts';
-import { renderDashboardHtml } from './render.ts';
+import { handleInvoiceHtml, handleInvoiceList, type InvoiceRouteContext } from './invoice-routes.ts';
+import { handleLicenseGet, type LicenseRouteContext } from './license-routes.ts';
+import { renderDashboardForRequest } from './dashboard-access.ts';
+import { seatFromRequest } from './seat-cookie.ts';
+import { dispatchInvoicePost, dispatchLicenseMutation, dispatchPracticePost } from './server-mutations.ts';
+import { resolveUiCompanyName } from '../support/entity-profile-apply.ts';
 
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
@@ -40,6 +41,7 @@ export interface ServerState {
 }
 
 interface RouteCtx {
+  readonly req: IncomingMessage;
   readonly res: ServerResponse;
   readonly dataDir: string;
   readonly companyName: string;
@@ -102,19 +104,17 @@ function licenseCtx(state: ServerState): LicenseRouteContext {
   };
 }
 
-function renderDashboard(ctx: RouteCtx): void {
-  const view = {
-    status: getActiveLicenseStatus(ctx.dataDir, ctx.state.licensePublicKey),
-    csrf: ctx.state.csrfToken,
-  };
-  writeResponse(ctx.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(loadLedger(ctx.dataDir), ctx.asOf, ctx.companyName, view));
+function renderDashboard(ctx: RouteCtx, req: IncomingMessage): void {
+  renderDashboardForRequest({
+    req, res: ctx.res, dataDir: ctx.dataDir, asOf: ctx.asOf, csrf: ctx.state.csrfToken, licensePublicKey: ctx.state.licensePublicKey, companyName: ctx.state.companyName,
+  });
 }
 
 const STATIC_ROUTES: ReadonlyMap<string, (ctx: RouteCtx) => void> = new Map([
   ['/favicon.ico', (ctx) => { writeResponse(ctx.res, HTTP_NO_CONTENT, 'image/x-icon', ''); }],
   ['/api/manifest', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(TIME_BILLING_MANIFEST)); }],
-  ['/', (ctx) => { renderDashboard(ctx); }],
-  ['/time-billing', (ctx) => { renderDashboard(ctx); }],
+  ['/', (ctx) => { renderDashboard(ctx, ctx.req); }],
+  ['/time-billing', (ctx) => { renderDashboard(ctx, ctx.req); }],
   ['/api/summary', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', buildSummaryJson(loadLedger(ctx.dataDir), ctx.asOf)); }],
   ['/api/gl-export', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(generateGlJournalEntries(loadLedger(ctx.dataDir)))); }],
   ['/api/review-queue', (ctx) => { writeResponse(ctx.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(buildReviewQueueSummary(loadLedger(ctx.dataDir)))); }],
@@ -131,8 +131,8 @@ function isInvoiceHtmlPath(path: string): boolean {
   return path.startsWith('/api/invoice/') && path.endsWith('/html');
 }
 
-function privilegedSeat(role: string): boolean {
-  return role === 'owner' || role === 'partner' || role === 'payroll_admin';
+function isDashboardPath(path: string): boolean {
+  return path === '/' || path === '/time-billing';
 }
 
 /**
@@ -142,9 +142,8 @@ function privilegedSeat(role: string): boolean {
 function legacyRouteBlocked(req: IncomingMessage, res: ServerResponse, dataDir: string): boolean {
   const ledger = loadLedger(dataDir);
   if (ledger.accessSeats.length === 0) return false;
-  const seat = req.headers['x-stb-seat-id'];
-  const found = typeof seat === 'string' ? ledger.accessSeats.find((s) => s.seatId === seat && s.active) : undefined;
-  if (found !== undefined && privilegedSeat(found.role)) return false;
+  const found = seatFromRequest(req, ledger);
+  if (found !== undefined && (found.role === 'owner' || found.role === 'partner' || found.role === 'payroll_admin')) return false;
   writeJson(res, HTTP_FORBIDDEN, { error: 'ACCESS_DENIED', message: 'Firm-wide views require a privileged seat; use /api/access/*' });
   return true;
 }
@@ -161,12 +160,17 @@ function routeAccessNamespace(req: IncomingMessage, res: ServerResponse, dataDir
 function handleGet(req: IncomingMessage, res: ServerResponse, state: ServerState): void {
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const ctx: RouteCtx = {
+    req,
     res,
     dataDir: state.dataDir,
-    companyName: state.companyName,
+    companyName: resolveUiCompanyName(state.dataDir, undefined),
     asOf: url.searchParams.get('asOf') ?? new Date().toISOString().slice(0, 10),
     state,
   };
+  if (isDashboardPath(url.pathname)) {
+    renderDashboard(ctx, req);
+    return;
+  }
   if (routeAccessNamespace(req, res, state.dataDir, url)) return;
   if (url.pathname === '/api/license') {
     handleLicenseGet(res, licenseCtx(state));
@@ -190,44 +194,23 @@ function dispatchAccessPost(req: IncomingMessage, res: ServerResponse, dataDir: 
   });
 }
 
-function dispatchLicenseMutation(req: IncomingMessage, res: ServerResponse, state: ServerState, path: string): boolean {
-  if (path !== '/api/license') return false;
-  if (req.method === 'POST') {
-    void handleLicensePost(req, res, licenseCtx(state));
+function dispatchPost(req: IncomingMessage, res: ServerResponse, state: ServerState, path: string): boolean {
+  if (req.method === 'POST' && isAccessApiPath(path)) {
+    dispatchAccessPost(req, res, state.dataDir, path);
     return true;
   }
-  if (req.method !== 'DELETE') return false;
-  void handleLicenseDelete(req, res, licenseCtx(state));
-  return true;
-}
-
-function dispatchInvoicePost(req: IncomingMessage, res: ServerResponse, state: ServerState, path: string): boolean {
-  if (req.method !== 'POST' || path !== '/api/invoices') return false;
-  if (legacyRouteBlocked(req, res, state.dataDir)) return true;
-  const ctx: InvoiceRouteContext = {
-    res, dataDir: state.dataDir, companyName: state.companyName, csrfToken: state.csrfToken, origin: state.origin,
-  };
-  void handleInvoicePost(req, ctx);
-  return true;
-}
-
-function dispatchPracticePost(req: IncomingMessage, res: ServerResponse, state: ServerState, path: string): boolean {
-  if (req.method !== 'POST' || path !== '/api/practice') return false;
-  if (legacyRouteBlocked(req, res, state.dataDir)) return true;
-  void handlePracticePost(req, { res, dataDir: state.dataDir, csrfToken: state.csrfToken, origin: state.origin });
-  return true;
+  if (dispatchLicenseMutation(req, res, state, path)) return true;
+  if (req.method === 'POST' && path === '/api/invoices') {
+    if (!legacyRouteBlocked(req, res, state.dataDir)) dispatchInvoicePost(req, res, state);
+    return true;
+  }
+  return dispatchPracticePost(req, res, state, path);
 }
 
 /** Dispatch one loopback HTTP request against the bound server state. */
 export function dispatchRequest(req: IncomingMessage, res: ServerResponse, state: ServerState): void {
   const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
-  if (req.method === 'POST' && isAccessApiPath(path)) {
-    dispatchAccessPost(req, res, state.dataDir, path);
-    return;
-  }
-  if (dispatchLicenseMutation(req, res, state, path)) return;
-  if (dispatchInvoicePost(req, res, state, path)) return;
-  if (dispatchPracticePost(req, res, state, path)) return;
+  if (dispatchPost(req, res, state, path)) return;
   if (req.method !== 'GET') {
     writeResponse(res, HTTP_METHOD_NOT_ALLOWED, 'application/json; charset=utf-8', JSON.stringify({ error: 'Method not allowed' }));
     return;

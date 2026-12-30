@@ -3,13 +3,13 @@
  */
 import { formatCents } from '../core/index.ts';
 import type { Invoice, TimeBillingLedger } from '../domain/index.ts';
-import { invoiceDisplayStatus } from '../domain/invoice-html.ts';
+import { invoiceStatusLabel, readableLabel } from './practice-labels.ts';
 import { escapeHtml } from './brand.ts';
-import { practiceFormOpen, practiceInput, practiceOptions, practiceSelect, practiceSubmit } from './practice-fields.ts';
+import { practiceFormOpen, practiceInput, practiceOptions, practiceSelect, practiceSubmit } from './practice-setup-panel.ts';
 
 function invoiceLabel(ledger: TimeBillingLedger, invoice: Invoice): string {
   const client = ledger.clients.find((c) => c.id === invoice.clientId)?.name ?? invoice.clientId;
-  return `${invoice.invoiceNumber} · ${client} · ${formatCents(invoice.balanceCents)} open · ${invoiceDisplayStatus(invoice.status)}`;
+  return `${invoice.invoiceNumber} · ${client} · ${formatCents(invoice.balanceCents)} open · ${invoiceStatusLabel(invoice.status)}`;
 }
 
 function draftInvoiceOptions(ledger: TimeBillingLedger): string {
@@ -72,7 +72,7 @@ function trustForm(ledger: TimeBillingLedger, asOfDate: string): string {
     practiceFormOpen('practice-trust-form', 'trust'),
     practiceSelect('trust-client', 'clientId', 'Client', clientOptions(ledger)),
     practiceSelect('trust-kind', 'kind', 'Activity', kinds),
-    practiceSelect('trust-invoice', 'invoiceId', 'Invoice (for earned-fee transfer)', payableInvoiceOptions(ledger)),
+    practiceSelect('trust-invoice', 'invoiceId', 'Invoice for transfer', payableInvoiceOptions(ledger)),
     practiceInput('trust-date', 'date', 'Date', { value: asOfDate, extra: 'type="date" required' }),
     practiceInput('trust-amount', 'amount', 'Amount ($)', { extra: 'required inputmode="decimal"' }),
     practiceInput('trust-ref', 'reference', 'Reference', { extra: 'required maxlength="120"' }),
@@ -86,7 +86,7 @@ function paymentRows(ledger: TimeBillingLedger): string {
   if (ledger.payments.length === 0) return '<tr><td colspan="4" class="muted">No payments recorded yet.</td></tr>';
   return ledger.payments.map((p) => {
     const inv = ledger.invoices.find((i) => i.id === p.invoiceId)?.invoiceNumber ?? p.invoiceId;
-    return `<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(inv)}</td><td>${escapeHtml(p.method)}</td><td class="num">${escapeHtml(formatCents(p.amountCents))}</td></tr>`;
+    return `<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(inv)}</td><td>${escapeHtml(readableLabel(p.method))}</td><td class="num">${escapeHtml(formatCents(p.amountCents))}</td></tr>`;
   }).join('');
 }
 
@@ -94,7 +94,7 @@ function trustRows(ledger: TimeBillingLedger): string {
   if (ledger.trustTransactions.length === 0) return '<tr><td colspan="5" class="muted">No trust activity yet.</td></tr>';
   return ledger.trustTransactions.map((tx) => {
     const client = ledger.clients.find((c) => c.id === tx.clientId)?.name ?? tx.clientId;
-    return `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(client)}</td><td>${escapeHtml(tx.type.replaceAll('-', ' '))}</td><td>${escapeHtml(tx.reference)}</td><td class="num">${escapeHtml(formatCents(tx.deltaCents))}</td></tr>`;
+    return `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(client)}</td><td>${escapeHtml(readableLabel(tx.type))}</td><td>${escapeHtml(tx.reference)}</td><td class="num">${escapeHtml(formatCents(tx.deltaCents))}</td></tr>`;
   }).join('');
 }
 
@@ -106,14 +106,14 @@ export function renderPracticeCashPanel(ledger: TimeBillingLedger, asOfDate: str
     approveForm(ledger),
     paymentForm(ledger, asOfDate),
     '<h3>Payment history</h3>',
-    '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>',
+    '<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>',
     paymentRows(ledger),
     '</tbody></table></div></section>',
     '<section class="panel" id="trust-activity" data-testid="trust-activity">',
     '<h2>Trust and IOLTA activity</h2>',
     trustForm(ledger, asOfDate),
     '<h3>Trust activity history</h3>',
-    '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Client</th><th>Activity</th><th>Reference</th><th class="num">Amount</th></tr></thead><tbody>',
+    '<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Client</th><th>Activity</th><th>Reference</th><th class="num">Amount</th></tr></thead><tbody>',
     trustRows(ledger),
     '</tbody></table></div></section>',
   ].join('');

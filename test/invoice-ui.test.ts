@@ -50,12 +50,12 @@ describe('Invoice UI: list, preview, and generate-from-WIP', () => {
     const wipHtml = renderDashboardHtml(billedLedger(), '2026-03-15', 'Demo Firm');
     assert.ok(wipHtml.includes('$625.00 WIP'));
     const html = renderDashboardHtml(withInvoice(), '2026-03-15', 'Demo Firm');
-    for (const needle of ['INV-2026-0001', 'Acme Manufacturing', '2026-03-15', '2026-04-14', '$625.00', 'draft', 'Print / Save PDF', 'id="invoice-preview"']) {
+    for (const needle of ['INV-2026-0001', 'Acme Manufacturing', '2026-03-15', '2026-04-14', '$625.00', 'Draft', 'Print / Save PDF', 'id="invoice-preview"']) {
       assert.ok(html.includes(needle), `missing ${needle}`);
     }
     const issued = withInvoice();
     approveInvoice(issued, issued.invoices[0]!.id, ownerCtx);
-    assert.ok(renderInvoicesPanel(issued, '2026-03-15').includes('issued'));
+    assert.ok(renderInvoicesPanel(issued, '2026-03-15').includes('Issued'));
     assert.equal(invoiceDisplayStatus('approved'), 'issued');
     assert.equal(invoiceDisplayStatus('paid'), 'paid');
   });
@@ -64,9 +64,10 @@ describe('Invoice UI: list, preview, and generate-from-WIP', () => {
     const ledger = withInvoice();
     const inv = ledger.invoices[0]!;
     const html = renderInvoiceHtml(inv, ledger.clients[0]!, 'Sovereign CPAs', ledger);
-    for (const needle of ['INV-2026-0001', 'Acme Manufacturing', 'Bill To:', 'Hours', 'Rate', '2.50', '$250.00/hr', '$625.00', 'Payment terms: Net 30', 'Print / Save PDF', 'window.print()']) {
+    for (const needle of ['INV-2026-0001', 'Acme Manufacturing', 'Bill To:', 'Date of service', 'Hours', 'Rate', '2.50', '$250.00/hr', '$625.00', 'Payment terms: Net 30', 'Print / Save PDF', 'window.print()', 'Fieldwork', '2026-03-01', 'Status: Draft']) {
       assert.ok(html.includes(needle), `missing ${needle}`);
     }
+    assert.ok(!html.includes('Time (150m)') && !html.includes('>time<'));
   });
 
   it('accepts Origin: null when Sec-Fetch-Site is same-origin', () => {
@@ -125,7 +126,7 @@ describe('Invoice UI: list, preview, and generate-from-WIP', () => {
         assert.ok(previewHtml.includes('INV-2026-0001') && previewHtml.includes('2.50') && previewHtml.includes('Print / Save PDF'));
 
         const after = await (await fetch(`${started.url}?asOf=2026-03-15`)).text();
-        assert.ok(after.includes('INV-2026-0001') && after.includes('Acme Manufacturing') && after.includes('draft'));
+        assert.ok(after.includes('INV-2026-0001') && after.includes('Acme Manufacturing') && after.includes('Draft'));
         assert.equal(loadLedger(dir).invoices.length, 1);
 
         const cross = await fetch(`${started.url}/api/invoices`, {

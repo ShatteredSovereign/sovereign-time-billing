@@ -2,7 +2,7 @@
  * Log time against staff, engagements, and billing codes.
  */
 import type { TimeBillingLedger } from '../domain/index.ts';
-import { practiceFormOpen, practiceInput, practiceOptions, practiceSelect, practiceSubmit } from './practice-fields.ts';
+import { practiceFormOpen, practiceInput, practiceOptions, practiceSelect, practiceSubmit } from './practice-setup-panel.ts';
 
 function staffOptions(ledger: TimeBillingLedger): string {
   return practiceOptions(ledger.staff.filter((s) => s.active).map((s) => ({ id: s.id, label: s.name })), 'Choose staff');

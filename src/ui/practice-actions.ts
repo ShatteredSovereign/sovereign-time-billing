@@ -22,6 +22,7 @@ import {
 } from '../domain/index.ts';
 import { createStandaloneContext } from '../module-contract/index.ts';
 import { parseDollarCents, parseHoursToMinutes, parseOptionalDollarCents, requireSafeText, slugId, uniqueId } from './practice-parse.ts';
+import { applyOpsAction } from './practice-ops-actions.ts';
 
 const CODE_CATEGORIES: ReadonlySet<string> = new Set(['billable', 'non_billable', 'admin', 'pto', 'cpe']);
 const ENGAGEMENT_TYPES: ReadonlySet<string> = new Set(['tax', 'audit', 'advisory', 'bookkeeping']);
@@ -181,10 +182,14 @@ const ACTIONS: ReadonlyMap<string, (ledger: TimeBillingLedger, body: Record<stri
 ]);
 
 /** Apply one practice action, persist the ledger, and return the engine result. */
-export function applyPracticeAction(dataDir: string, body: Record<string, unknown>): unknown {
+export function applyPracticeAction(dataDir: string, body: import('./practice-http.ts').PracticeBody): unknown {
   const action = text(body, 'action').trim();
   const handler = ACTIONS.get(action);
-  if (handler === undefined) fail('INVALID_INPUT', 'Unknown practice action');
+  if (handler === undefined) {
+    const extra = applyOpsAction(dataDir, action, body);
+    if (extra === null) fail('INVALID_INPUT', 'Unknown practice action');
+    return extra;
+  }
   const ledger = loadLedger(dataDir);
   const result = handler(ledger, body);
   saveLedger(dataDir, ledger);

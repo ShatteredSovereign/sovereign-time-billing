@@ -48,12 +48,12 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
 
   it('showcases the timeline, owner WIP workbench, and staff isolation with workstation audit log', () => {
     const html = renderDashboardHtml(populated(), '2026-03-31');
-    assert.ok(html.includes('id="timeline"') && html.includes('Suspended timer (interrupted)'));
+    assert.ok(html.includes('id="timeline"') && html.includes('Suspended Timer (interrupted)'));
     assert.ok(html.includes('Jamie') && html.includes('Live &amp; Suspended Capture'));
     assert.ok(html.includes('$12,000.00') && html.includes('5.00%') && html.includes('$12,600.00'));
     assert.ok(html.includes('scope expanded') && html.includes('Inventory &lt;obs&gt;'));
     assert.ok(html.includes('Commercial Client Discounts') && html.includes('WIP Write-Ups / Write-Downs'));
-    assert.ok(html.includes('No team members have been added yet'));
+    assert.ok(html.includes('2 staff on the roster') && html.includes('No sign-in seats have been set up yet'));
     assert.ok(html.includes('Change history (tamper-evident): verified'));
     assert.ok(html.includes('License &amp; Updates') && html.includes('Activate Offline'));
   });
@@ -97,8 +97,11 @@ describe('Flagship UI: themes, Ctrl+K palette, showcase panels, replayable tutor
         assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
         assert.ok(!html.includes('<img src=x'));
         saveLedger(dir, (() => { registerAccessSeat(l, { seatId: 'seat-owner', staffId: 'owner1', role: 'owner' }); registerAccessSeat(l, { seatId: 'seat-s2', staffId: 's2', role: 'staff', actorSeatId: 'seat-owner' }); return l; })());
-        assert.equal((await fetch(url, { headers: { 'x-stb-seat-id': 'seat-s2' } })).status, 403);
+        const staffView = await fetch(url, { headers: { 'x-stb-seat-id': 'seat-s2' } });
+        assert.equal(staffView.status, 200);
+        assert.ok((await staffView.text()).includes('You can see only your own time'));
         assert.equal((await fetch(url, { headers: { 'x-stb-seat-id': 'seat-owner' } })).status, 200);
+        assert.ok((await (await fetch(url)).text()).includes('Choose who is using this computer'));
       } finally {
         await new Promise((r) => server.close(r));
       }

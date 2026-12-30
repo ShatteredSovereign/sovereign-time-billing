@@ -6,11 +6,15 @@ import { fail, parseMoneyToCents } from '../core/index.ts';
 
 const HOURS_PATTERN = /^(\d+)(?:\.(\d{1,2}))?$/;
 const BIDI_AND_DELETE = /[\u007F\u202A-\u202E\u2066-\u2069]/;
+const MIN_PRINTABLE_CODE = 32;
+const TAB_CODE = 9;
+const LF_CODE = 10;
+const CR_CODE = 13;
 
 function hasControlChar(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
-    if (code < 32 && code !== 9 && code !== 10 && code !== 13) return true;
+    if (code < MIN_PRINTABLE_CODE && code !== TAB_CODE && code !== LF_CODE && code !== CR_CODE) return true;
   }
   return false;
 }

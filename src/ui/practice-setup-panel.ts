@@ -4,7 +4,41 @@
 import { formatCents } from '../core/index.ts';
 import type { TimeBillingLedger } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
-import { practiceFormOpen, practiceInput, practiceOptions, practiceSelect, practiceSubmit } from './practice-fields.ts';
+import { readableLabel } from './practice-labels.ts';
+
+/** Optional HTML attributes for a practice input. */
+export interface PracticeInputAttrs {
+  readonly value?: string;
+  readonly extra?: string;
+}
+
+/** Render a labeled text, date, or dollar input. */
+export function practiceInput(id: string, name: string, label: string, attrs: PracticeInputAttrs = {}): string {
+  const value = attrs.value ?? '';
+  const extra = attrs.extra ?? '';
+  return `<label for="${escapeHtml(id)}">${escapeHtml(label)}<br><input id="${escapeHtml(id)}" name="${escapeHtml(name)}" value="${escapeHtml(value)}" ${extra}></label>`;
+}
+
+/** Render a labeled select from option HTML. */
+export function practiceSelect(id: string, name: string, label: string, options: string): string {
+  return `<label for="${escapeHtml(id)}">${escapeHtml(label)}<br><select id="${escapeHtml(id)}" name="${escapeHtml(name)}">${options}</select></label>`;
+}
+
+/** Render a submit button for one practice form. */
+export function practiceSubmit(label: string): string {
+  return `<div class="actions"><button type="submit" class="btn-accent">${escapeHtml(label)}</button></div>`;
+}
+
+/** Build `<option>` tags from id/label pairs, with an optional empty prompt. */
+export function practiceOptions(rows: readonly { readonly id: string; readonly label: string }[], emptyLabel: string): string {
+  const empty = `<option value="">${escapeHtml(emptyLabel)}</option>`;
+  return empty + rows.map((row) => `<option value="${escapeHtml(row.id)}">${escapeHtml(row.label)}</option>`).join('');
+}
+
+/** Open a CSRF-protected practice form. */
+export function practiceFormOpen(id: string, action: string): string {
+  return `<form class="practice-form" id="${escapeHtml(id)}" data-practice-action="${escapeHtml(action)}">`;
+}
 
 function staffRows(ledger: TimeBillingLedger): string {
   if (ledger.staff.length === 0) return '<tr><td colspan="4" class="muted">No staff yet. Add the first person below.</td></tr>';
@@ -18,14 +52,14 @@ function clientRows(ledger: TimeBillingLedger): string {
 
 function codeRows(ledger: TimeBillingLedger): string {
   if (ledger.billingCodes.length === 0) return '<tr><td colspan="3" class="muted">No billing codes yet. Add a code such as TAX or AUDIT.</td></tr>';
-  return ledger.billingCodes.map((c) => `<tr><td>${escapeHtml(c.code)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.category.replaceAll('_', ' '))}</td></tr>`).join('');
+  return ledger.billingCodes.map((c) => `<tr><td>${escapeHtml(c.code)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(readableLabel(c.category))}</td></tr>`).join('');
 }
 
 function engagementRows(ledger: TimeBillingLedger): string {
   if (ledger.engagements.length === 0) return '<tr><td colspan="3" class="muted">No engagements yet. Add a client first, then an engagement.</td></tr>';
   return ledger.engagements.map((e) => {
     const client = ledger.clients.find((c) => c.id === e.clientId)?.name ?? e.clientId;
-    return `<tr><td>${escapeHtml(e.name)}</td><td>${escapeHtml(client)}</td><td>${escapeHtml(e.type)}</td></tr>`;
+    return `<tr><td>${escapeHtml(e.name)}</td><td>${escapeHtml(client)}</td><td>${escapeHtml(readableLabel(e.type))}</td></tr>`;
   }).join('');
 }
 
@@ -89,7 +123,7 @@ function engagementForm(ledger: TimeBillingLedger, asOfDate: string): string {
 }
 
 function setupTable(headers: string, rows: string): string {
-  return `<div class="table-wrap"><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /** Render staff, client, billing-code, and engagement setup for an empty practice. */

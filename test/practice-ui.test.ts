@@ -13,7 +13,7 @@ import {
 } from '../src/index.ts';
 import { parseDollarCents, parseHoursToMinutes, slugId, uniqueId } from '../src/ui/practice-parse.ts';
 import { renderDashboardHtml } from '../src/ui/render.ts';
-import { PRACTICE_CLIENT_SCRIPT } from '../src/ui/practice-script.ts';
+import { PRACTICE_CLIENT_SCRIPT, practiceFieldKeys, practiceScriptIsSafe } from '../src/ui/practice-panels.ts';
 import { Script } from 'node:vm';
 
 async function withServer(run: (url: string, csrf: string, dir: string) => Promise<void>): Promise<void> {
@@ -64,6 +64,7 @@ describe('Practice UI: empty install to invoice, payment, and trust', () => {
       assert.ok(html.includes(needle), needle);
     }
     assert.doesNotThrow(() => new Script(PRACTICE_CLIENT_SCRIPT));
+    assert.ok(practiceScriptIsSafe(PRACTICE_CLIENT_SCRIPT) && practiceFieldKeys().includes('legalName'));
   });
 
   it('lets a CPA complete the core job from empty and keeps data after restart', async () => {

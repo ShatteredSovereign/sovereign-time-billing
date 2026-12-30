@@ -11,12 +11,19 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const MAX_BODY_BYTES = 16 * 1024;
 
+/** JSON body accepted by practice UI mutations. */
+export interface PracticeBody {
+  [field: string]: unknown;
+}
+
 /** Per-request practice route context. */
 export interface PracticeRouteContext {
   readonly res: ServerResponse;
   readonly dataDir: string;
   readonly csrfToken: string;
   readonly origin: string;
+  readonly staffId?: string;
+  readonly staffOnly?: boolean;
 }
 
 interface BodyCollector {
@@ -57,21 +64,21 @@ export function readPracticeBody(req: IncomingMessage): Promise<string> {
 }
 
 /** Parse a JSON object body; arrays and primitives become an empty object. */
-export function practiceBodyObject(raw: string): Record<string, unknown> {
+export function practiceBodyObject(raw: string): PracticeBody {
   if (raw.trim() === '') return {};
   const parsed: unknown = parseJsonSafe(raw);
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-  return parsed as Record<string, unknown>;
+  return parsed as PracticeBody;
 }
 
 /** CSRF token from the dedicated header or the JSON body. */
-export function practiceCsrf(req: IncomingMessage, body: Record<string, unknown>): string | undefined {
+export function practiceCsrf(req: IncomingMessage, body: PracticeBody): string | undefined {
   const fromBody = body['csrf'];
   return csrfFromRequest(req) ?? (typeof fromBody === 'string' ? fromBody : undefined);
 }
 
 /** Return a denial message when origin or CSRF checks fail. */
-export function practiceCsrfDenied(req: IncomingMessage, ctx: PracticeRouteContext, body: Record<string, unknown>): string | null {
+export function practiceCsrfDenied(req: IncomingMessage, ctx: PracticeRouteContext, body: PracticeBody): string | null {
   if (!isSameOriginRequest(req, ctx.origin)) return 'This request could not be confirmed. Reopen Time and Billing and try again.';
   if (!csrfTokensMatch(ctx.csrfToken, practiceCsrf(req, body))) return 'This request could not be confirmed. Reopen Time and Billing and try again.';
   return null;

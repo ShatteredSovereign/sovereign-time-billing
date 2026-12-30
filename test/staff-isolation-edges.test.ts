@@ -116,7 +116,9 @@ describe('staff isolation edge cases', () => {
         });
         assert.equal(proto.status, 400);
         const dash = await fetch(`${url}/`, { headers: { 'x-stb-seat-id': 'seat-alice' } });
-        assert.equal(dash.status, 403);
+        assert.equal(dash.status, 200);
+        const dashHtml = await dash.text();
+        assert.ok(dashHtml.includes('You can see only your own time') && dashHtml.includes('alice e1') && !dashHtml.includes('bob e2'));
         const review = await fetch(`${url}/api/review-queue`, { headers: { 'x-stb-seat-id': 'seat-p2' } });
         assert.equal(review.status, 200);
       } finally {
