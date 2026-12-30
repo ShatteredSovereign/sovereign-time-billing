@@ -3,8 +3,8 @@
  */
 import { formatCents } from '../core/index.ts';
 import { getEngagementWip, type Invoice, type TimeBillingLedger } from '../domain/index.ts';
-import { invoiceDisplayStatus } from '../domain/invoice-html.ts';
 import { escapeHtml } from './brand.ts';
+import { invoiceStatusLabel } from './practice-labels.ts';
 
 export const INVOICES_PANEL_ID = 'invoices';
 
@@ -22,7 +22,7 @@ function renderInvoiceRows(ledger: TimeBillingLedger): string {
   }
   return ledger.invoices
     .map((inv) => {
-      const status = invoiceDisplayStatus(inv.status);
+      const status = invoiceStatusLabel(inv.status);
       return `<tr class="invoice-row" data-invoice-id="${escapeHtml(inv.id)}" tabindex="0"><td class="mono">${escapeHtml(inv.invoiceNumber)}</td><td>${escapeHtml(clientName(ledger, inv.clientId))}</td><td>${escapeHtml(inv.issueDate)}</td><td>${escapeHtml(inv.dueDate)}</td><td class="num">${escapeHtml(formatCents(invoiceTotalCents(inv)))}</td><td><span class="pill">${escapeHtml(status)}</span></td></tr>`;
     })
     .join('');
@@ -32,13 +32,13 @@ function engagementOption(ledger: TimeBillingLedger, engagementId: string): stri
   const eng = ledger.engagements.find((e) => e.id === engagementId);
   if (eng === undefined) return '';
   const wip = getEngagementWip(ledger, eng.id);
-  const label = `${eng.name} · ${clientName(ledger, eng.clientId)} · ${formatCents(wip.netUnbilledWipCents)} WIP`;
+  const label = `${eng.name} · ${formatCents(wip.netUnbilledWipCents)} WIP`;
   return `<option value="${escapeHtml(eng.id)}">${escapeHtml(label)}</option>`;
 }
 
 function renderEngagementOptions(ledger: TimeBillingLedger): string {
   const options = ledger.engagements.map((e) => engagementOption(ledger, e.id)).join('');
-  return `<option value="">All engagements with unbilled WIP</option>${options}`;
+  return `<option value="">All unbilled engagements</option>${options}`;
 }
 
 function renderGenerateForm(ledger: TimeBillingLedger, asOfDate: string, csrf: string): string {
@@ -51,10 +51,16 @@ function renderGenerateForm(ledger: TimeBillingLedger, asOfDate: string, csrf: s
     `<input id="invoice-issue-date" name="issueDate" type="date" value="${escapeHtml(asOfDate)}" /></label>`,
     '<label for="invoice-due-date">Due date<br>',
     `<input id="invoice-due-date" name="dueDate" type="date" value="${escapeHtml(asOfDate)}" /></label>`,
+    '<label for="invoice-discount-kind">Client discount<br>',
+    '<select id="invoice-discount-kind" name="discountKind"><option value="">No discount</option><option value="percent">Percent</option><option value="flat">Dollar amount</option></select></label>',
+    '<label for="invoice-discount-value">Discount value<br>',
+    '<input id="invoice-discount-value" name="discountValue" inputmode="decimal" /></label>',
+    '<label for="invoice-discount-reason">Discount reason<br>',
+    '<select id="invoice-discount-reason" name="discountReason"><option value="courtesy">Courtesy</option><option value="nonprofit">Nonprofit</option><option value="legacy_client">Long-standing client</option><option value="bundle">Bundle</option><option value="custom">Custom</option></select></label>',
     '<div class="actions" style="margin-top:10px">',
     '<button type="submit" class="btn-accent" id="invoice-generate">Generate Invoice from Unbilled WIP</button>',
     '</div></form>',
-    '<p class="hint" id="invoice-out">Generate a numbered invoice from approved unbilled WIP, then preview or print it.</p>',
+    '<p class="hint" id="invoice-out">A client discount is recorded on the invoice and does not rewrite WIP. A write-down appears on the invoice only when its date is on or before the issue date. Generate the invoice, then preview or print it.</p>',
   ].join('');
 }
 
@@ -65,7 +71,7 @@ export function renderInvoicesPanel(ledger: TimeBillingLedger, asOfDate: string,
     '<h2>Invoices</h2>',
     renderGenerateForm(ledger, asOfDate, csrf),
     '<h3>Invoice List</h3>',
-    '<div class="table-wrap"><table id="invoice-list"><thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th class="num">Total</th><th>Status</th></tr></thead>',
+    '<div class="table-wrap"><table class="data-table" id="invoice-list"><thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th class="num">Total</th><th>Status</th></tr></thead>',
     `<tbody id="invoice-list-body">${renderInvoiceRows(ledger)}</tbody></table></div>`,
     '<h3>Invoice Preview</h3>',
     '<div class="actions"><button type="button" class="btn-accent" id="invoice-print">Print / Save PDF</button></div>',
@@ -112,66 +118,6 @@ export const INVOICE_CLIENT_SCRIPT = `(function () {
       });
     });
   }
-  function cell(text, cls) {
-    var td = document.createElement('td');
-    if (cls) td.className = cls;
-    td.textContent = text;
-    return td;
-  }
-  function renderList(invoices) {
-    var body = document.getElementById('invoice-list-body');
-    if (!body) return;
-    body.textContent = '';
-    if (!invoices || invoices.length === 0) {
-      var empty = document.createElement('tr');
-      var td = cell('No invoices yet. Generate one from unbilled WIP.', 'muted');
-      td.colSpan = 6;
-      empty.appendChild(td);
-      body.appendChild(empty);
-      return;
-    }
-    invoices.forEach(function (inv) {
-      var tr = document.createElement('tr');
-      tr.className = 'invoice-row';
-      tr.setAttribute('data-invoice-id', inv.id);
-      tr.tabIndex = 0;
-      tr.appendChild(cell(inv.invoiceNumber, 'mono'));
-      tr.appendChild(cell(inv.clientName));
-      tr.appendChild(cell(inv.issueDate));
-      tr.appendChild(cell(inv.dueDate));
-      tr.appendChild(cell(inv.total, 'num'));
-      var status = document.createElement('td');
-      var pill = document.createElement('span');
-      pill.className = 'pill';
-      pill.textContent = inv.displayStatus;
-      status.appendChild(pill);
-      tr.appendChild(status);
-      body.appendChild(tr);
-    });
-    bindRows();
-  }
-  function replaceSection(id, doc) {
-    var next = doc.getElementById(id);
-    var cur = document.getElementById(id);
-    if (next && cur) cur.replaceWith(document.importNode(next, true));
-  }
-  function refreshLiveTotals() {
-    return fetch('/').then(function (res) { return res.text(); }).then(function (html) {
-      var doc = new DOMParser().parseFromString(html, 'text/html');
-      replaceSection('overview', doc);
-      replaceSection('workbench', doc);
-      var nextSel = doc.getElementById('invoice-engagement');
-      var curSel = document.getElementById('invoice-engagement');
-      if (nextSel && curSel) curSel.innerHTML = nextSel.innerHTML;
-    });
-  }
-  function refreshList(selectId) {
-    return fetch('/api/invoices').then(function (res) { return res.json(); }).then(function (payload) {
-      renderList(payload.invoices || []);
-      if (selectId) loadPreview(selectId);
-      return refreshLiveTotals();
-    });
-  }
   bindRows();
   var first = document.querySelector('#invoice-list-body .invoice-row');
   if (first) loadPreview(first.getAttribute('data-invoice-id'));
@@ -184,6 +130,9 @@ export const INVOICE_CLIENT_SCRIPT = `(function () {
     var eng = document.getElementById('invoice-engagement');
     var issue = document.getElementById('invoice-issue-date');
     var due = document.getElementById('invoice-due-date');
+    var kind = document.getElementById('invoice-discount-kind');
+    var value = document.getElementById('invoice-discount-value');
+    var reason = document.getElementById('invoice-discount-reason');
     fetch('/api/invoices', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-sovereign-csrf': csrf() },
@@ -191,14 +140,15 @@ export const INVOICE_CLIENT_SCRIPT = `(function () {
         engagementId: eng && eng.value ? eng.value : '',
         issueDate: issue && issue.value ? issue.value : '',
         dueDate: due && due.value ? due.value : '',
+        discountKind: kind && kind.value ? kind.value : '',
+        discountValue: value && value.value ? value.value : '',
+        discountReason: reason && reason.value ? reason.value : '',
         csrf: csrf()
       })
     }).then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
       .then(function (out) {
         if (!out.ok) { show(out.body && out.body.error ? String(out.body.error) : 'Invoice generation failed.', true); return; }
-        var created = out.body.invoice;
-        show(created ? ('Created ' + created.invoiceNumber + '.') : 'Invoices generated.', false);
-        return refreshList(created ? created.id : null);
+        window.location.reload();
       }).catch(function () { show('Invoice generation failed.', true); });
   });
 })();`;

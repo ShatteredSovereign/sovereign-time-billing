@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Features
+- Empty-practice UI: a CPA can add staff, clients, billing codes, and engagements, log time in hours, review WIP, generate and save an invoice, issue it, record a payment, and post trust/IOLTA deposits, refunds, disbursements, and earned-fee transfers from the local dashboard. Dollar inputs are parsed to integer cents. Records persist in `ledger.json` across restarts.
+- Practice UI now also covers firm invoice letterhead, client discounts kept separate from WIP write-downs, timers with return-only idle prompts, owner workbench benchmarks and target bills, and sign-in seats so a staff seat opens a self-only time view. Invoices print the firm name and details, a date of service, and readable line labels.
 - Loopback Invoices panel: numbered invoice list (`INV-YYYY-NNNN`), client-ready preview with hours, rates, amounts, and payment terms, Print / Save PDF, and CSRF-protected generate-from-unbilled-WIP (`GET/POST /api/invoices`, `GET /api/invoice/:id/html`). Chrome `Origin: null` form posts are accepted when `Sec-Fetch-Site: same-origin` or Referer matches, alongside the CSRF token.
 - Embedded Infinite Systems LLC production Ed25519 license verification key, zero-config offline `stb license status|activate|deactivate`, PII-free `license-activation.json` persistence, and a loopback License & Updates panel with CSRF-protected `GET/POST/DELETE /api/license`. `--public-key-file` and `SOVEREIGN_LICENSE_PUBLIC_KEY` still override the embedded key for tests and air-gapped custom keys.
 - Shared `entity-profile.json` (`sovereign.entity-profile.v1`) fail-closed reader/importer for `legalName`, `dbaName`, `ein`, `entityType`, `fiscalYearEnd`, `accountingMethod`, `address`, `phone`, and `email`. CLI: `stb profile import <path>`, `stb init --entity-profile <path>`, and `stb client add --entity-profile <path>`. The local UI loads firm metadata from the imported profile and masks EIN/TIN to `**-***XXXX`.
@@ -59,7 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - None in this release. Time, WIP, invoicing, and IOLTA trust math stay independent of annual income-tax table packs.
 
 ### Limits
-- The Flagship dashboard panels are read-only views except for local license activation and generating invoices from unbilled WIP; timer, interrupt, carve-out, workbench, and access mutations remain on the audited CLI and `/api/access/*` surfaces.
+- Timer start/stop, interrupt, carve-out, workbench write-downs, and access-seat administration remain on the audited CLI and `/api/access/*` surfaces. Core setup, manual time, invoice issue, payments, and trust posting are available in the local UI.
 - Theme and tutorial preferences are stored per browser profile in `localStorage`; if storage is blocked the UI keeps the Dark Obsidian default and simply reopens the tutorial.
 - Isolation is enforced by the application query surfaces (CLI scoped commands, HTTP API). Anyone with direct filesystem read access to `ledger.json` can still read raw data; OS file permissions remain the boundary there.
 - Seat identity on the local HTTP API is the `x-stb-seat-id` header resolved against the registry. It prevents role spoofing but is not a cryptographic login; the server stays bound to 127.0.0.1.

@@ -2,7 +2,7 @@
  * Loopback invoice list, preview, and CSRF-protected generate-from-WIP routes.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { TimeBillingError, formatCents, parseJsonSafe } from '../core/index.ts';
+import { TimeBillingError, formatCents } from '../core/index.ts';
 import {
   batchGenerateInvoices,
   generateEngagementInvoice,
@@ -13,8 +13,10 @@ import {
   type TimeBillingLedger,
 } from '../domain/index.ts';
 import { invoiceDisplayStatus } from '../domain/invoice-html.ts';
+import { invoiceFirmFromDataDir } from './invoice-firm.ts';
 import { createStandaloneContext } from '../module-contract/index.ts';
 import { csrfFromRequest, csrfTokensMatch, isSameOriginRequest } from './csrf.ts';
+import { discountFromBody, invoiceBodyOf, type InvoiceGenerateBody } from './invoice-body.ts';
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -30,13 +32,6 @@ export interface InvoiceRouteContext {
   readonly companyName: string;
   readonly csrfToken: string;
   readonly origin: string;
-}
-
-interface InvoiceGenerateBody {
-  readonly engagementId?: string;
-  readonly issueDate?: string;
-  readonly dueDate?: string;
-  readonly csrf?: string;
 }
 
 interface BodyCollector {
@@ -72,32 +67,6 @@ function readBody(req: IncomingMessage): Promise<string> {
     req.on('end', () => { resolve(Buffer.concat(collector.chunks).toString('utf8')); });
     req.on('error', reject);
   });
-}
-
-function asString(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function recordOf(raw: string): Record<string, unknown> | null {
-  if (raw.trim() === '') return null;
-  const parsed: unknown = parseJsonSafe(raw);
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-  return parsed as Record<string, unknown>;
-}
-
-function assignIfPresent(target: { -readonly [K in keyof InvoiceGenerateBody]?: string }, key: keyof InvoiceGenerateBody, value: string | undefined): void {
-  if (value !== undefined) target[key] = value;
-}
-
-function bodyOf(raw: string): InvoiceGenerateBody {
-  const rec = recordOf(raw);
-  if (rec === null) return {};
-  const body: { -readonly [K in keyof InvoiceGenerateBody]?: string } = {};
-  assignIfPresent(body, 'engagementId', asString(rec['engagementId']));
-  assignIfPresent(body, 'issueDate', asString(rec['issueDate']));
-  assignIfPresent(body, 'dueDate', asString(rec['dueDate']));
-  assignIfPresent(body, 'csrf', asString(rec['csrf']));
-  return body;
 }
 
 function invoiceTotalCents(invoice: Invoice): number {
@@ -147,7 +116,8 @@ export function handleInvoiceHtml(ctx: InvoiceRouteContext, invoiceId: string): 
   const invoice = ledger.invoices.find((i) => i.id === invoiceId);
   const client = invoice !== undefined ? ledger.clients.find((c) => c.id === invoice.clientId) : undefined;
   if (invoice === undefined || client === undefined) return null;
-  return renderInvoiceHtml(invoice, client, ctx.companyName, ledger);
+  const firm = invoiceFirmFromDataDir(ctx.dataDir, ctx.companyName);
+  return renderInvoiceHtml(invoice, client, firm, ledger);
 }
 
 function rejectCsrf(req: IncomingMessage, ctx: InvoiceRouteContext, body: InvoiceGenerateBody): string | null {
@@ -167,8 +137,9 @@ function createFromBody(ledger: TimeBillingLedger, body: InvoiceGenerateBody): I
   const dueDate = nonempty(body.dueDate, issueDate);
   const ctx = createStandaloneContext();
   const engagementId = nonempty(body.engagementId, '');
+  const discount = discountFromBody(body);
   if (engagementId.length > 0) {
-    return generateEngagementInvoice(ledger, { engagementId, issueDate, dueDate }, ctx);
+    return generateEngagementInvoice(ledger, { engagementId, issueDate, dueDate, ...(discount !== undefined ? { discount } : {}) }, ctx);
   }
   const created = batchGenerateInvoices(ledger, issueDate, dueDate, ctx);
   const first = created[0];
@@ -183,7 +154,7 @@ function createdPayload(ledger: TimeBillingLedger, invoice: Invoice): unknown {
 /** POST `/api/invoices`: generate invoice(s) from unbilled WIP. */
 export async function handleInvoicePost(req: IncomingMessage, ctx: InvoiceRouteContext): Promise<void> {
   try {
-    const body = bodyOf(await readBody(req));
+    const body = invoiceBodyOf(await readBody(req));
     const denied = rejectCsrf(req, ctx, body);
     if (denied !== null) {
       sendJson(ctx.res, HTTP_FORBIDDEN, { error: denied });

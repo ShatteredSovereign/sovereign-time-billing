@@ -11,6 +11,8 @@ import {
   type TimeEntry,
 } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
+import { readableAction, readableLabel } from './practice-labels.ts';
+import { renderWorkbenchForms } from './practice-workbench-forms.ts';
 
 export { INVOICE_CLIENT_SCRIPT, renderInvoicesPanel } from './invoice-panel.ts';
 
@@ -46,7 +48,7 @@ interface LiveRow {
 function collectLiveRows(ledger: TimeBillingLedger): LiveRow[] {
   const timers = ledger.activeTimers.map((t) => ({ staffId: t.staffId, engagementId: t.engagementId, kind: 'Live timer', since: t.startedAt, description: t.description }));
   const passive = ledger.passiveSessions.map((p) => ({ staffId: p.staffId, engagementId: p.engagementId, kind: p.paused ? 'Passive (paused)' : 'Passive capture', since: p.startedAt, description: p.description }));
-  const suspended = ledger.interruptedSessions.map((s) => ({ staffId: s.staffId, engagementId: s.engagementId, kind: `Suspended ${s.kind} (interrupted)`, since: s.interruptedAt, description: s.description }));
+  const suspended = ledger.interruptedSessions.map((s) => ({ staffId: s.staffId, engagementId: s.engagementId, kind: `Suspended ${readableLabel(s.kind)} (interrupted)`, since: s.interruptedAt, description: s.description }));
   return [...timers, ...passive, ...suspended];
 }
 
@@ -59,9 +61,9 @@ function renderLiveRows(ledger: TimeBillingLedger): string {
 }
 
 function entryFlags(entry: TimeEntry, carvedIds: ReadonlySet<string>): string {
-  const pills = [`<span class="pill">${escapeHtml(entry.source)}</span>`, `<span class="pill">${escapeHtml(entry.reviewState)}</span>`];
-  if (carvedIds.has(entry.id)) pills.push('<span class="pill pill-gold">carve-out</span>');
-  for (const flag of entry.integrityFlags) pills.push(`<span class="pill pill-warn">${escapeHtml(flag)}</span>`);
+  const pills = [`<span class="pill">${escapeHtml(readableLabel(entry.source))}</span>`, `<span class="pill">${escapeHtml(readableLabel(entry.reviewState))}</span>`];
+  if (carvedIds.has(entry.id)) pills.push('<span class="pill pill-gold">Carve-out</span>');
+  for (const flag of entry.integrityFlags) pills.push(`<span class="pill pill-warn">${escapeHtml(readableAction(flag))}</span>`);
   return pills.join('');
 }
 
@@ -72,7 +74,7 @@ function renderTimelineRows(ledger: TimeBillingLedger): string {
     .slice(0, MAX_TIMELINE_ROWS);
   if (entries.length === 0) return '<tr><td colspan="6" class="muted">No time recorded yet.</td></tr>';
   return entries
-    .map((e) => `<tr><td class="mono">${escapeHtml(e.localDate)} ${escapeHtml(clockOf(e.startedAt))}–${escapeHtml(clockOf(e.endedAt))}</td><td>${escapeHtml(staffName(ledger, e.staffId))}</td><td>${escapeHtml(engagementName(ledger, e.engagementId))}</td><td class="num">${minutesOf(e.rawSeconds)} / ${e.billedMinutes}m</td><td>${entryFlags(e, carvedIds)}</td><td>${escapeHtml(e.reviewFlagReason ?? '')}</td></tr>`)
+    .map((e) => `<tr><td class="mono">${escapeHtml(e.localDate)} ${escapeHtml(clockOf(e.startedAt))}–${escapeHtml(clockOf(e.endedAt))}</td><td>${escapeHtml(staffName(ledger, e.staffId))}</td><td>${escapeHtml(engagementName(ledger, e.engagementId))}</td><td class="num">${minutesOf(e.rawSeconds)} / ${e.billedMinutes}m</td><td>${entryFlags(e, carvedIds)}</td><td>${escapeHtml(e.reviewFlagReason === null ? '' : readableAction(e.reviewFlagReason))}</td></tr>`)
     .join('');
 }
 
@@ -107,9 +109,6 @@ function optionalBps(bps: number | null): string {
   return bps === null ? '—' : escapeHtml(formatPercentBps(bps));
 }
 
-function scopeLabel(status: string): string {
-  return status.replaceAll('_', ' ');
-}
 
 function renderWorkbenchRows(ledger: TimeBillingLedger, asOfDate: string): string {
   if (ledger.engagements.length === 0) return '<tr><td colspan="9" class="muted">No engagements yet.</td></tr>';
@@ -117,7 +116,7 @@ function renderWorkbenchRows(ledger: TimeBillingLedger, asOfDate: string): strin
     .slice(0, MAX_WORKBENCH_ROWS)
     .map((eng) => {
       const r = buildWipWorkbenchRow(ledger, eng.id, asOfDate);
-      const scope = `<span class="pill">${escapeHtml(scopeLabel(r.scopeStatus))}</span>${r.scopeChangeNote.length > 0 ? '<div class="muted">' + escapeHtml(r.scopeChangeNote) + '</div>' : ''}`;
+      const scope = `<span class="pill">${escapeHtml(readableLabel(r.scopeStatus))}</span>${r.scopeChangeNote.length > 0 ? '<div class="muted">' + escapeHtml(r.scopeChangeNote) + '</div>' : ''}`;
       return `<tr><td>${escapeHtml(r.engagementName)}</td><td>${scope}</td><td class="num">${optionalCents(r.priorYearBilledCents)}</td><td class="num">${optionalBps(r.annualAdjustmentBps)}</td><td class="num">${optionalCents(r.targetFeeCents)}</td><td class="num">${escapeHtml(formatCents(r.standardWipCents))}</td><td class="num">${escapeHtml(formatCents(r.heldWipCents))}</td><td class="num">${escapeHtml(formatCents(r.proposedBilledCents))}</td><td class="num">${optionalCents(r.varianceVsTargetCents)}</td></tr>`;
     })
     .join('');
@@ -141,10 +140,11 @@ function renderRealizationSplit(ledger: TimeBillingLedger): string {
 export function renderWorkbenchPanel(ledger: TimeBillingLedger, asOfDate: string): string {
   return [
     '<section class="panel" id="workbench"><h2>Owner WIP Billing Workbench</h2>',
-    '<div class="table-wrap"><table><thead><tr><th>Engagement</th><th>Scope Tag</th><th class="num">Prior-Year Billed</th><th class="num">Annual %</th><th class="num">Target Fee</th><th class="num">Standard WIP</th><th class="num">Held WIP</th><th class="num">Proposed Bill</th><th class="num">vs Target</th></tr></thead><tbody>',
+    '<div class="table-wrap"><table class="data-table workbench-table"><thead><tr><th>Engagement</th><th>Scope</th><th class="num">Prior-year billed</th><th class="num">Annual %</th><th class="num">Target fee</th><th class="num">Standard WIP</th><th class="num">Held WIP</th><th class="num">Proposed bill</th><th class="num">vs target</th></tr></thead><tbody>',
     renderWorkbenchRows(ledger, asOfDate),
     '</tbody></table></div>',
     renderRealizationSplit(ledger),
+    renderWorkbenchForms(ledger, asOfDate),
     '<p class="hint">Target Fee = prior-year billed × (1 + annual %). Scope tags (same scope, scope expanded, scope reduced, new engagement) explain year-over-year movement. Commercial discounts are recorded on the invoice and never rewrite WIP; WIP write-downs are partner-approved adjustments with a reason code, so staff efficiency and pricing concessions stay separately measurable. The owner can bill, hold, release, or reassign unbilled work.</p>',
     '</section>',
   ].join('');

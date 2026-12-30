@@ -17,7 +17,13 @@ import { escapeHtml } from './brand.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { renderIsolationPanel, renderAuditIndicator } from './isolation-panel.ts';
 import { INVOICE_CLIENT_SCRIPT, renderInvoicesPanel, renderTimelinePanel, renderWorkbenchPanel } from './panels.ts';
-import { renderEntityProfilePanel } from './entity-profile-panel.ts';
+import {
+  PRACTICE_CLIENT_SCRIPT,
+  readableLabel,
+  renderEntityProfilePanel,
+  renderPracticeCashPanel,
+  renderPracticeSections,
+} from './practice-panels.ts';
 import { LICENSE_CLIENT_SCRIPT, TUTORIAL_STORAGE_KEY, injectBillingPanel, renderLicensePanelHtml, renderOverlays, renderTopbar, withSupportInfoPanel, type DashboardLicenseView } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
@@ -59,8 +65,10 @@ function renderReviewRows(ledger: TimeBillingLedger): string {
   if (q.items.length === 0) return '<tr><td colspan="6" class="muted">Review queue is clear.</td></tr>';
   return q.items
     .map((item) => {
-      const flags = item.integrityFlags.length > 0 ? item.integrityFlags.join(', ') : 'none';
-      return `<tr><td>${escapeHtml(item.staffId)}</td><td>${escapeHtml(item.engagementId)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(item.reviewState)}</td><td class="num">${item.rawSeconds}s / ${item.billedMinutes}m</td><td>${escapeHtml(flags)}</td></tr>`;
+      const flags = item.integrityFlags.length > 0 ? item.integrityFlags.map((flag) => readableLabel(flag)).join(', ') : 'None';
+      const staff = ledger.staff.find((s) => s.id === item.staffId)?.name ?? item.staffId;
+      const eng = ledger.engagements.find((e) => e.id === item.engagementId)?.name ?? item.engagementId;
+      return `<tr><td>${escapeHtml(staff)}</td><td>${escapeHtml(eng)}</td><td>${escapeHtml(readableLabel(item.source))}</td><td>${escapeHtml(readableLabel(item.reviewState))}</td><td class="num">${item.rawSeconds}s / ${item.billedMinutes}m</td><td>${escapeHtml(flags)}</td></tr>`;
     })
     .join('');
 }
@@ -68,7 +76,7 @@ function renderReviewRows(ledger: TimeBillingLedger): string {
 function renderCodeRows(ledger: TimeBillingLedger): string {
   if (ledger.billingCodes.length === 0) return '<tr><td colspan="4" class="muted">No billing codes configured yet.</td></tr>';
   return ledger.billingCodes
-    .map((c) => `<tr><td>${escapeHtml(c.code)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.category)}</td><td>${c.active ? 'active' : 'archived'}</td></tr>`)
+    .map((c) => `<tr><td>${escapeHtml(c.code)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(readableLabel(c.category))}</td><td>${c.active ? 'Active' : 'Archived'}</td></tr>`)
     .join('');
 }
 
@@ -111,24 +119,40 @@ export function renderDashboardHtml(
     `<script>${THEME_BOOT_SCRIPT}</script>`,
     `<title>Sovereign Time &amp; Billing — ${escapeHtml(companyName)}</title><style>${renderStylesheet()}</style></head><body>`,
     renderTopbar(badge, renderAuditIndicator(ledger)),
+    renderDashboardMain(ledger, asOfDate, licenseView),
+    renderOverlays(),
+    ...dashboardScripts(),
+  ].join('');
+  return injectBillingPanel(withSupportInfoPanel(html, 'n/a'), 'time-billing');
+}
+
+function renderDashboardMain(ledger: TimeBillingLedger, asOfDate: string, licenseView?: DashboardLicenseView): string {
+  const preset = getBusinessPreset(ledger.settings.preset);
+  return [
     '<main>',
     renderOverviewCards(ledger, asOfDate),
+    renderPracticeSections(ledger, asOfDate),
     renderLicensePanelHtml(licenseView),
     renderEntityProfilePanel(ledger),
     renderTimelinePanel(ledger),
     renderWorkbenchPanel(ledger, asOfDate),
     renderInvoicesPanel(ledger, asOfDate, licenseView?.csrf ?? ''),
+    renderPracticeCashPanel(ledger, asOfDate),
     renderIsolationPanel(ledger),
-    `<section class="panel" id="review-queue"><h2>Owner Review Queue &amp; Integrity Flags</h2><div class="table-wrap"><table><thead><tr><th>Staff</th><th>${escapeHtml(preset.containerLabel)}</th><th>Source</th><th>State</th><th class="num">Raw / Billed</th><th>Integrity Flags</th></tr></thead><tbody>${renderReviewRows(ledger)}</tbody></table></div></section>`,
-    `<section class="panel" id="billing-codes"><h2>Billing Codes (${escapeHtml(preset.displayName)})</h2><div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th></tr></thead><tbody>${renderCodeRows(ledger)}</tbody></table></div></section>`,
-    `<section class="panel" id="staff-metrics"><h2>Staff Utilization &amp; Realization</h2><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Billable</th><th class="num">Utilization</th><th class="num">Realization</th><th class="num">Billed</th></tr></thead><tbody>${renderStaffRows(ledger)}</tbody></table></div></section>`,
-    `<section class="panel" id="ar-aging"><h2>AR Aging (30 / 60 / 90 / 120+ Days as of ${escapeHtml(asOfDate)})</h2><div class="table-wrap"><table><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Current</th><th class="num">1-30</th><th class="num">31-60</th><th class="num">61-90</th><th class="num">91-120+</th><th class="num">Total Open</th></tr></thead><tbody>${renderAgingRows(ledger, asOfDate)}</tbody></table></div></section>`,
-    `<section class="panel" id="trust"><h2>Segregated Client Trust / IOLTA Subledgers</h2><div class="table-wrap"><table><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Transactions</th><th class="num">Trust Balance</th></tr></thead><tbody>${renderTrustRows(ledger)}</tbody></table></div></section>`,
+    `<section class="panel" id="review-queue"><h2>Owner Review Queue &amp; Integrity Flags</h2><div class="table-wrap"><table class="data-table"><thead><tr><th>Staff</th><th>${escapeHtml(preset.containerLabel)}</th><th>Source</th><th>State</th><th class="num">Raw / Billed</th><th>Integrity Flags</th></tr></thead><tbody>${renderReviewRows(ledger)}</tbody></table></div></section>`,
+    `<section class="panel" id="billing-codes"><h2>Billing Codes (${escapeHtml(preset.displayName)})</h2><div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th></tr></thead><tbody>${renderCodeRows(ledger)}</tbody></table></div></section>`,
+    `<section class="panel" id="staff-metrics"><h2>Staff Utilization &amp; Realization</h2><div class="table-wrap"><table class="data-table"><thead><tr><th>Staff</th><th class="num">Billable</th><th class="num">Utilization</th><th class="num">Realization</th><th class="num">Billed</th></tr></thead><tbody>${renderStaffRows(ledger)}</tbody></table></div></section>`,
+    `<section class="panel" id="ar-aging"><h2>AR Aging (30 / 60 / 90 / 120+ Days as of ${escapeHtml(asOfDate)})</h2><div class="table-wrap"><table class="data-table"><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Current</th><th class="num">1-30</th><th class="num">31-60</th><th class="num">61-90</th><th class="num">91-120+</th><th class="num">Total Open</th></tr></thead><tbody>${renderAgingRows(ledger, asOfDate)}</tbody></table></div></section>`,
+    `<section class="panel" id="trust"><h2>Segregated Client Trust / IOLTA Subledgers</h2><div class="table-wrap"><table class="data-table"><thead><tr><th>${escapeHtml(preset.partyLabel)}</th><th class="num">Transactions</th><th class="num">Trust Balance</th></tr></thead><tbody>${renderTrustRows(ledger)}</tbody></table></div></section>`,
     '</main>',
-    renderOverlays(),
+  ].join('');
+}
+
+function dashboardScripts(): string[] {
+  return [
     `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script>`,
     `<script>${LICENSE_CLIENT_SCRIPT}</script>`,
-    `<script>${INVOICE_CLIENT_SCRIPT}</script></body></html>`,
-  ].join('');
-  return injectBillingPanel(withSupportInfoPanel(html, 'n/a'), 'time-billing');
+    `<script>${INVOICE_CLIENT_SCRIPT}</script>`,
+    `<script>${PRACTICE_CLIENT_SCRIPT}</script></body></html>`,
+  ];
 }
