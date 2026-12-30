@@ -45,6 +45,11 @@ function lineHoursRate(line: InvoiceLine, ledger: TimeBillingLedger | undefined)
   return { hours: formatHours(entry.billedMinutes), rate: `${formatCents(entry.rateCentsPerHour)}/hr` };
 }
 
+function lineType(line: InvoiceLine): string {
+  if (line.kind !== 'wip-adjustment') return readableLabel(line.kind);
+  return line.amountCents < 0 ? 'Write-down' : 'Write-up';
+}
+
 function serviceDate(line: InvoiceLine, ledger: TimeBillingLedger | undefined): string {
   if (ledger === undefined) return '—';
   const dates = new Map<string, string>([
@@ -67,7 +72,7 @@ function clientDescription(line: InvoiceLine): string {
 
 function renderLineRow(line: InvoiceLine, ledger: TimeBillingLedger | undefined): string {
   const metrics = lineHoursRate(line, ledger);
-  return `<tr><td>${escapeHtml(serviceDate(line, ledger))}</td><td>${escapeHtml(readableLabel(line.kind))}</td><td>${escapeHtml(clientDescription(line))}</td><td class="num">${escapeHtml(metrics.hours)}</td><td class="num">${escapeHtml(metrics.rate)}</td><td class="num">${escapeHtml(formatCents(line.amountCents))}</td></tr>`;
+  return `<tr><td>${escapeHtml(serviceDate(line, ledger))}</td><td>${escapeHtml(lineType(line))}</td><td>${escapeHtml(clientDescription(line))}</td><td class="num">${escapeHtml(metrics.hours)}</td><td class="num">${escapeHtml(metrics.rate)}</td><td class="num">${escapeHtml(formatCents(line.amountCents))}</td></tr>`;
 }
 
 function invoiceStyles(): string {

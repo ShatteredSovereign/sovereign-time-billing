@@ -140,7 +140,7 @@ function renderRealizationSplit(ledger: TimeBillingLedger): string {
 export function renderWorkbenchPanel(ledger: TimeBillingLedger, asOfDate: string): string {
   return [
     '<section class="panel" id="workbench"><h2>Owner WIP Billing Workbench</h2>',
-    '<div class="table-wrap"><table class="data-table"><thead><tr><th>Engagement</th><th>Scope Tag</th><th class="num">Prior-Year Billed</th><th class="num">Annual %</th><th class="num">Target Fee</th><th class="num">Standard WIP</th><th class="num">Held WIP</th><th class="num">Proposed Bill</th><th class="num">vs Target</th></tr></thead><tbody>',
+    '<div class="table-wrap"><table class="data-table workbench-table"><thead><tr><th>Engagement</th><th>Scope</th><th class="num">Prior-year billed</th><th class="num">Annual %</th><th class="num">Target fee</th><th class="num">Standard WIP</th><th class="num">Held WIP</th><th class="num">Proposed bill</th><th class="num">vs target</th></tr></thead><tbody>',
     renderWorkbenchRows(ledger, asOfDate),
     '</tbody></table></div>',
     renderRealizationSplit(ledger),
