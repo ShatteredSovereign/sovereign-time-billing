@@ -9,7 +9,7 @@ import { loadLedger, saveLedger, startTimeBillingServer } from '../src/index.ts'
 import { renderInvoiceHtml } from '../src/domain/invoice-html.ts';
 import { readableLabel } from '../src/ui/practice-labels.ts';
 
-const CLI_BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'cli', 'bin.js');
+const CLI_BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'cli', 'bin.ts');
 
 async function postPractice(url: string, csrf: string, body: Record<string, unknown>, extra: Record<string, string> = {}): Promise<Response> {
   return fetch(`${url}/api/practice`, {
