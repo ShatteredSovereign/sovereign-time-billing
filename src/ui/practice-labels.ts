@@ -95,6 +95,23 @@ const ROLE_LABELS: ReadonlyMap<string, string> = new Map([
   ['idle_resolve', 'Idle time reviewed'],
   ['runaway_resolve', 'Runaway timer resolved'],
   ['access:denied', 'Access denied'],
+  ['access:seat-register', 'Seat saved'],
+  ['wip:propose', 'Write-down proposed'],
+  ['wip:approved', 'Write-down approved'],
+  ['wip:rejected', 'Write-down rejected'],
+  ['trust:deposit', 'Trust deposit'],
+  ['trust:refund', 'Trust refund'],
+  ['trust:disbursement', 'Trust payment'],
+  ['trust:transfer-to-operating', 'Trust transfer'],
+  ['invoice:create', 'Invoice created'],
+  ['invoice:approve', 'Invoice issued'],
+  ['payment:record', 'Payment recorded'],
+  ['staff:add', 'Staff added'],
+  ['client:add', 'Client added'],
+  ['engagement:add', 'Engagement added'],
+  ['time:add', 'Time added'],
+  ['sub_threshold_noise', 'Too short to bill'],
+  ['runaway_timer_capped', 'Timer ran too long'],
 ]);
 
 function titleCaseWords(value: string): string {

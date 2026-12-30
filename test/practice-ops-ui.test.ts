@@ -57,7 +57,9 @@ describe('Practice ops UI: firm, timers, write-downs, discounts, seats', () => {
         body: JSON.stringify({ engagementId: ready.engagements[0]!.id, issueDate: '2026-03-15', dueDate: '2026-04-14', discountKind: 'flat', discountValue: '25.00', discountReason: 'courtesy', csrf: started.csrfToken }),
       });
       assert.equal(created.status, 200);
-      const invoice = (await created.json() as { invoice: { id: string } }).invoice;
+      const createdBody = await created.json() as { invoice: { id: string; totalCents: number } };
+      const invoice = createdBody.invoice;
+      assert.equal(invoice.totalCents, 57500);
       const preview = await (await fetch(`${started.url}/api/invoice/${invoice.id}/html`)).text();
       assert.ok(preview.includes('Pelican Bayou CPAs') && preview.includes('100 Main St') && preview.includes('Date of service'));
       assert.ok(preview.includes('Fieldwork') && preview.includes('Client discount') && !preview.includes('Time (150m)') && !preview.includes('Status: draft'));
@@ -88,6 +90,7 @@ describe('Practice ops UI: firm, timers, write-downs, discounts, seats', () => {
       assert.ok(dash.includes('Jamie Staff') && dash.includes('A staff user gets the restricted view'));
       assert.ok(dash.includes('Target bill') || dash.includes('Write-down history'));
       assert.equal(readableLabel('trust-transfer'), 'Trust transfer');
+      assert.equal(readableLabel('sub_threshold_noise'), 'Too short to bill');
     } finally {
       await new Promise((r) => started.server.close(r));
       rmSync(dir, { recursive: true, force: true });

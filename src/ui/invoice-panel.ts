@@ -32,7 +32,7 @@ function engagementOption(ledger: TimeBillingLedger, engagementId: string): stri
   const eng = ledger.engagements.find((e) => e.id === engagementId);
   if (eng === undefined) return '';
   const wip = getEngagementWip(ledger, eng.id);
-  const label = `${eng.name} · ${clientName(ledger, eng.clientId)} · ${formatCents(wip.netUnbilledWipCents)} WIP`;
+  const label = `${eng.name} · ${formatCents(wip.netUnbilledWipCents)} WIP`;
   return `<option value="${escapeHtml(eng.id)}">${escapeHtml(label)}</option>`;
 }
 
@@ -60,7 +60,7 @@ function renderGenerateForm(ledger: TimeBillingLedger, asOfDate: string, csrf: s
     '<div class="actions" style="margin-top:10px">',
     '<button type="submit" class="btn-accent" id="invoice-generate">Generate Invoice from Unbilled WIP</button>',
     '</div></form>',
-    '<p class="hint" id="invoice-out">A client discount is recorded on the invoice and does not rewrite WIP. Generate the invoice, then preview or print it.</p>',
+    '<p class="hint" id="invoice-out">A client discount is recorded on the invoice and does not rewrite WIP. A write-down appears on the invoice only when its date is on or before the issue date. Generate the invoice, then preview or print it.</p>',
   ].join('');
 }
 

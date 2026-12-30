@@ -7,9 +7,8 @@ import { invoiceStatusLabel, readableLabel } from './practice-labels.ts';
 import { escapeHtml } from './brand.ts';
 import { practiceFormOpen, practiceInput, practiceOptions, practiceSelect, practiceSubmit } from './practice-setup-panel.ts';
 
-function invoiceLabel(ledger: TimeBillingLedger, invoice: Invoice): string {
-  const client = ledger.clients.find((c) => c.id === invoice.clientId)?.name ?? invoice.clientId;
-  return `${invoice.invoiceNumber} · ${client} · ${formatCents(invoice.balanceCents)} open · ${invoiceStatusLabel(invoice.status)}`;
+function invoiceLabel(_ledger: TimeBillingLedger, invoice: Invoice): string {
+  return `${invoice.invoiceNumber} · ${formatCents(invoice.balanceCents)} open · ${invoiceStatusLabel(invoice.status)}`;
 }
 
 function draftInvoiceOptions(ledger: TimeBillingLedger): string {

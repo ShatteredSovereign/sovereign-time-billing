@@ -83,11 +83,22 @@ export const PRACTICE_CLIENT_SCRIPT = `(function () {
       }).then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
         .then(function (out) {
           if (!out.ok) { show(out.body && out.body.error ? String(out.body.error) : 'Could not save.', true); return; }
+          rememberSeat(out.body && out.body.result);
           window.location.reload();
         }).catch(function () { show('Could not save. Check your entries and try again.', true); });
     });
   }
+  function rememberSeat(result) {
+    if (!result || !result.seatId) return;
+    if (document.cookie.indexOf('stb-seat=') !== -1) return;
+    document.cookie = 'stb-seat=' + encodeURIComponent(result.seatId) + '; Path=/; SameSite=Strict';
+  }
   Array.prototype.forEach.call(document.querySelectorAll('form.practice-form'), bindForm);
+  var clearSeat = document.getElementById('seat-clear');
+  if (clearSeat) clearSeat.addEventListener('click', function () {
+    document.cookie = 'stb-seat=; Path=/; SameSite=Strict; Max-Age=0';
+    window.location.reload();
+  });
   var switchForm = document.getElementById('seat-switch-form');
   if (switchForm) switchForm.addEventListener('submit', function (ev) {
     ev.preventDefault();

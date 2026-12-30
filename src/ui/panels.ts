@@ -74,7 +74,7 @@ function renderTimelineRows(ledger: TimeBillingLedger): string {
     .slice(0, MAX_TIMELINE_ROWS);
   if (entries.length === 0) return '<tr><td colspan="6" class="muted">No time recorded yet.</td></tr>';
   return entries
-    .map((e) => `<tr><td class="mono">${escapeHtml(e.localDate)} ${escapeHtml(clockOf(e.startedAt))}–${escapeHtml(clockOf(e.endedAt))}</td><td>${escapeHtml(staffName(ledger, e.staffId))}</td><td>${escapeHtml(engagementName(ledger, e.engagementId))}</td><td class="num">${minutesOf(e.rawSeconds)} / ${e.billedMinutes}m</td><td>${entryFlags(e, carvedIds)}</td><td>${escapeHtml(e.reviewFlagReason ?? '')}</td></tr>`)
+    .map((e) => `<tr><td class="mono">${escapeHtml(e.localDate)} ${escapeHtml(clockOf(e.startedAt))}–${escapeHtml(clockOf(e.endedAt))}</td><td>${escapeHtml(staffName(ledger, e.staffId))}</td><td>${escapeHtml(engagementName(ledger, e.engagementId))}</td><td class="num">${minutesOf(e.rawSeconds)} / ${e.billedMinutes}m</td><td>${entryFlags(e, carvedIds)}</td><td>${escapeHtml(e.reviewFlagReason === null ? '' : readableAction(e.reviewFlagReason))}</td></tr>`)
     .join('');
 }
 

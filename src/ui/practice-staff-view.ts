@@ -46,7 +46,8 @@ export function renderStaffDashboardHtml(ledger: TimeBillingLedger, seat: Access
     practiceSubmit('Save time'),
     '</form>',
     '<p class="hint" id="practice-status" role="status"></p>',
-    `<p class="hint">Your billing rate is ${escapeHtml(formatCents(staff?.standardRateCents ?? 0))} per hour. Switch seats from the owner view.</p>`,
+    `<p class="hint">Your billing rate is ${escapeHtml(formatCents(staff?.standardRateCents ?? 0))} per hour.</p>`,
+    '<p><button type="button" class="btn-accent" id="seat-clear">Choose a different seat</button></p>',
     '</section></main>',
     `<script>${PRACTICE_CLIENT_SCRIPT}</script></body></html>`,
   ].join('');

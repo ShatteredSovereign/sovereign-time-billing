@@ -55,7 +55,7 @@ export function renderWorkbenchForms(ledger: TimeBillingLedger, asOfDate: string
     practiceSubmit('Save benchmark'),
     '</form>',
     '<h3>WIP write-down</h3>',
-    '<p class="hint">A write-down reduces unbilled work for staff efficiency or a billing correction. It is not a client discount.</p>',
+    '<p class="hint">A write-down reduces unbilled work for staff efficiency or a billing correction. It is not a client discount. Date the write-down on or before the invoice issue date so it is included.</p>',
     practiceFormOpen('practice-writedown-form', 'write-down'),
     practiceSelect('wd-engagement', 'engagementId', 'Engagement', engagementOptions(ledger)),
     practiceInput('wd-date', 'date', 'Date', { value: asOfDate, extra: 'type="date" required' }),
